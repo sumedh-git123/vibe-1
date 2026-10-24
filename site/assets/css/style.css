@@ -582,3 +582,9 @@ strong.good, .hl-good { color: var(--good); }
 /* Wordmark: lowercase, tight, compact (River/Vestris style) */
 .brand { font: 700 25px/1 var(--f-display); font-stretch: 100%; letter-spacing: -.045em; gap: 9px; }
 .brand-mark { width: 32px; height: 32px; }
+
+/* BidMate wordmark: the burst is the dot of the i (brand sheet) */
+.brand { gap: 0; font: 800 29px/1 var(--f-display); font-stretch: 100%; letter-spacing: -.035em; color: #182A48; }
+.brand .wm { display: inline-block; white-space: nowrap; }
+.wm-i { position: relative; display: inline-block; margin-left: .03em; }
+.wm-burst { position: absolute; left: 50%; top: -.1em; width: .5em !important; height: .5em !important; max-width: none !important; transform: translateX(-50%); color: #182A48; overflow: visible; }

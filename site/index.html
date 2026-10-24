@@ -32,6 +32,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-ready" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-missing" viewBox="0 0 20 20"><path d="M10 2.8 18 17H2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 8v4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="14.6" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-burst" viewBox="-110 -110 220 220"><path d="M70.71 -70.71 L27.22 -3.89 L3.89 -27.22ZM70.71 70.71 L3.89 27.22 L27.22 3.89ZM-70.71 70.71 L-27.22 3.89 L-3.89 27.22ZM-70.71 -70.71 L-3.89 -27.22 L-27.22 -3.89Z" fill="#3653CC"/><path d="M0.00 -100.00 L13.60 -22.00 L-13.60 -22.00ZM100.00 -0.00 L22.00 13.60 L22.00 -13.60ZM0.00 100.00 L-13.60 22.00 L13.60 22.00ZM-100.00 0.00 L-22.00 -13.60 L-22.00 13.60Z" fill="currentColor"/><path d="M31 0A31 31 0 1 1 -31 0A31 31 0 1 1 31 0ZM14.5 0A14.5 14.5 0 1 0 -14.5 0A14.5 14.5 0 1 0 14.5 0Z" fill="currentColor" fill-rule="evenodd"/></symbol>
     <symbol id="i-approved" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/><path d="m6.2 10.2 2.6 2.6 5-5.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-x" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="currentColor"/><path d="m7 7 6 6m0-6-6 6" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></symbol>
     <symbol id="i-fixture" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m5 5 10 10M15 5 5 15" stroke="currentColor" stroke-width="1.6"/></symbol>
@@ -39,8 +40,7 @@
 
   <header class="nav" data-nav>
     <a class="brand" href="#top" aria-label="BidMate home">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="7" height="24" rx="1.5" fill="#10233F"/><path d="M12 4h4a6 6 0 0 1 0 12h-4z" fill="#10233F"/><path d="M12 16h5a6 6 0 0 1 0 12h-5z" fill="#1D5BD8"/></svg>
-      <span>bidmate</span>
+      <span class="wm" aria-hidden="true">B<span class="wm-i">&#305;<svg class="wm-burst"><use href="#i-burst"/></svg></span>dMate</span>
     </a>
     <nav class="nav-links" aria-label="Main">
       <a href="#how">How it works</a>
@@ -342,7 +342,7 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <a class="brand" href="#top"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="4" width="7" height="24" rx="1.5" fill="#10233F"/><path d="M12 4h4a6 6 0 0 1 0 12h-4z" fill="#10233F"/><path d="M12 16h5a6 6 0 0 1 0 12h-5z" fill="#1D5BD8"/></svg><span>bidmate</span></a>
+      <a class="brand" href="#top" aria-label="BidMate home"><span class="wm" aria-hidden="true">B<span class="wm-i">&#305;<svg class="wm-burst"><use href="#i-burst"/></svg></span>dMate</span></a>
       <p>Electrical takeoff you can defend.</p>
       <p class="footer-small">© 2026 BidMate</p>
     </div>
