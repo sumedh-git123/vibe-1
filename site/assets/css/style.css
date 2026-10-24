@@ -596,3 +596,12 @@ strong.good, .hl-good { color: var(--good); }
 .demo-logo { width: 88px; height: 88px; margin: 0 0 26px; }
 .footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
 .footer-logo { width: 56px; height: 56px; border-radius: 16px; }
+
+/* Booking popup: show the whole calendar without scrolling.
+   Calendly puts its own class on the holder and fills it with an iframe, so size the holder itself. */
+.cal-card { width: min(1000px, 100%); height: min(780px, calc(100svh - 32px)); max-height: none; }
+.cal-stage { height: auto; overflow: hidden; display: flex; }
+.cal-stage iframe { width: 100% !important; height: 100% !important; min-height: 0; border: 0; flex: 1; background: #fff; }
+.cal-stage .calendly-spinner { display: none; }
+.cal-blocked, .cal-loading { margin: auto; }
+@media (max-width: 640px) { .cal-modal { padding: 0; } .cal-card { width: 100%; height: 100svh; border-radius: 0; padding: 6px; } .cal-close { top: 10px; right: 10px; } }
