@@ -933,56 +933,59 @@
       paintChrome();
     }
 
-    /* ================= Blueprint takeoff (the main event) ================= */
+    /* ================= Blueprint takeoff (the main event) =================
+       Laid out like the real review screen: sheets rail, toolbar and canvas, review panel, summary drawer.
+       All content is invented sample data. */
+    const PC = { ready: '#23528f', attention: '#9c5f06', missing: '#b0322a', approved: '#1c6f47', rejected: '#86827a' };
+    const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+    const bpill = s => `<span class="bpill b-${s}">${ST[s].label}</span>`;
     function buildBlueprint() {
-      const tabs = [['all', 'All'], ['electrical', 'Electrical'], ['attention', 'Needs attention'], ['reviewed', 'Reviewed']]
-        .map(([k, l]) => `<button type="button" data-act="sf" data-f="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('');
-      const tools = [['hand', 'Pan', '<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V14c0 4-2 6-5 6s-4.5-1.5-6-4l-2-3.5a1.5 1.5 0 0 1 2.5-1.5L8 13" />'],
-        ['measure', 'Measure', '<path d="M3 17 17 3l4 4L7 21z M7 13l2 2m1-5 2 2m1-5 2 2" />'],
-        ['search', 'Zoom search', '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>']]
-        .map(([k, l, d]) => `<button type="button" class="tool" data-act="tool" data-t="${k}" aria-pressed="false" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></button>`).join('');
+      const chips = [['all', 'All'], ['electrical', 'Electrical'], ['attention', 'Needs attention'], ['reviewed', 'Reviewed']]
+        .map(([k, l]) => `<button type="button" class="bchip" data-act="sf" data-f="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('');
+      const tool = (k, l, d) => `<button type="button" class="btool" data-act="tool" data-t="${k}" aria-pressed="false" aria-label="${l}" title="${l}">${ic(d)}</button>`;
       view('blueprint').innerHTML =
-        `<div class="bp">
-          <h3 class="app-h" tabindex="-1">Blueprint takeoff</h3>
-          <div class="bp-sheets">
-            <div class="bp-sheets-bar">
-              <div class="bp-tabs" role="group" aria-label="Filter sheets">${tabs}</div>
-              <label class="sr" for="bp-search">Search sheets</label>
-              <input id="bp-search" type="search" data-act="ssearch" placeholder="Search sheets" autocomplete="off">
+        `<div class="bpx">
+          <h3 class="sr" tabindex="-1">Blueprint takeoff</h3>
+          <nav class="bpx-rail" aria-label="Sheets">
+            <div class="bpx-search">${ic('<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>')}<input id="bp-search" type="search" data-act="ssearch" placeholder="Search sheets" aria-label="Search sheets" autocomplete="off"></div>
+            <div class="bpx-chips" role="group" aria-label="Filter sheets">${chips}</div>
+            <ul class="bpx-list" data-bp-cards></ul>
+          </nav>
+          <section class="bpx-main" aria-label="Drawing">
+            <div class="bpx-bar" role="toolbar" aria-label="Drawing tools">
+              ${tool('hand', 'Pan', '<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V14c0 4-2 6-5 6s-4.5-1.5-6-4l-2-3.5a1.5 1.5 0 0 1 2.5-1.5L8 13"/>')}
+              ${tool('measure', 'Calibrate scale', '<path d="M3 17 17 3l4 4L7 21z M7 13l2 2m1-5 2 2m1-5 2 2"/>')}
+              <span class="bsep" aria-hidden="true"></span>
+              <button type="button" class="btool" data-act="zoomout" aria-label="Zoom out">&minus;</button>
+              <span class="bzoom" data-bp-zoom>100%</span>
+              <button type="button" class="btool" data-act="zoomin" aria-label="Zoom in">+</button>
+              <button type="button" class="bbtn" data-act="fit">Fit</button>
+              <span class="bsep" aria-hidden="true"></span>
+              ${tool('search', 'Find on sheet', '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>')}
+              <button type="button" class="bbtn" data-act="layers" aria-expanded="false">${ic('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>')}Layers</button>
+              <span class="bscale" data-bp-scale>Scale 1/8" = 1'-0"</span>
             </div>
-            <ul class="bp-cards" data-bp-cards></ul>
-          </div>
-          <div class="bp-grid">
-            <div class="bp-viewer">
-              <div class="bp-tools" role="toolbar" aria-label="Drawing tools">${tools}
-                <span class="tool-sep" aria-hidden="true"></span><span class="tool-lab">Zoom</span>
-                <button type="button" class="tool" data-act="zoomout" aria-label="Zoom out">&minus;</button>
-                <button type="button" class="tool" data-act="zoomin" aria-label="Zoom in">+</button>
-                <button type="button" class="tool wide" data-act="fit">Fit</button>
-                <span class="tool-scale">1/16" = 1'</span>
+            <div class="bpx-view">
+              <div class="bpx-banner" data-bp-banner hidden role="status">${ic('<path d="M12 3 2 20h20z"/><path d="M12 10v4m0 3h.01"/>')}<span>No scale on this sheet. Footage can't be measured until you add one.</span></div>
+              <!-- FOUNDER: put a real sample sheet image behind the markers here (an <image> as the first child of this svg), and move each item's pts in DEMO.items to match. -->
+              <svg class="bp-svg" data-bp-svg viewBox="0 0 600 400" role="group" aria-label="Sample sheet E-201, power plan, level 1. Simplified for this demo."></svg>
+              <div class="bpx-legend" aria-label="Legend">
+                <p>Review status</p>
+                <ul><li><i style="background:${PC.missing}"></i>Missing information</li><li><i style="background:${PC.attention}"></i>Needs attention</li><li><i style="background:${PC.ready}"></i>Ready to review</li><li><i style="background:${PC.approved}"></i>Estimator approved</li></ul>
               </div>
-              <div class="bp-canvas">
-                <!-- FOUNDER: put a real sample sheet image behind the markers here (an <image> as the first child of this svg), and move each item's pts in DEMO.items to match. -->
-                <svg class="bp-svg" data-bp-svg viewBox="0 0 600 400" role="group" aria-label="Sample sheet E-201, power plan, level 1. Simplified for this demo."></svg>
-                <div class="bp-legend" aria-label="Legend">
-                  <p>Review status</p>
-                  <ul><li><i style="background:#D4462F"></i>Missing information</li><li><i style="background:#C98A12"></i>Needs attention</li><li><i style="background:#2A6FDB"></i>Ready to review</li><li><i style="background:#1E9A68"></i>Estimator approved</li></ul>
-                  <p>Overlay</p>
-                  <ul><li><i class="lg-dash"></i>Unverified measurement</li><li><i class="lg-dot"></i>Item has a warning</li></ul>
-                </div>
-                <svg class="bp-mini" data-bp-mini viewBox="0 0 120 80" aria-hidden="true"><rect class="mm-bg" x=".5" y=".5" width="119" height="79" rx="3"/><path class="mm-w" d="M8 6H112V74H8ZM8 40H112M60 6V40"/><rect class="mm-vp" data-mm-vp x="0" y="0" width="120" height="80"/></svg>
-              </div>
-              <p class="bp-note" data-bp-note aria-live="polite"></p>
+              <svg class="bp-mini" data-bp-mini viewBox="0 0 120 80" aria-hidden="true"><rect class="mm-bg" x=".5" y=".5" width="119" height="79" rx="3"/><path class="mm-w" d="M8 6H112V74H8ZM8 40H112M60 6V40"/><rect class="mm-vp" data-mm-vp x="0" y="0" width="120" height="80"/></svg>
+              <div class="bpx-pop" data-bp-pop hidden><p>Layers</p><label><input type="checkbox" checked disabled> Review markers</label><label><input type="checkbox" checked disabled> Measured runs</label><label><input type="checkbox" disabled> Sheet text</label></div>
             </div>
-            <div class="bp-panel" data-bp-panel></div>
-          </div>
-          <div class="bp-status" data-bp-status></div>
+            <p class="bp-note" data-bp-note aria-live="polite"></p>
+          </section>
+          <aside class="bpx-detail" data-bp-panel aria-label="Review panel"></aside>
+          <footer class="bpx-drawer" data-bp-status></footer>
         </div>`;
     }
 
     function glyph(it, x, y, c, st, sel) {
       let s = `<circle cx="${x}" cy="${y}" r="15" fill="transparent"/>`;
-      if (sel) s += `<circle cx="${x}" cy="${y}" r="16.5" fill="none" stroke="#1D5BD8" stroke-width="1.6"/>`;
+      if (sel) s += `<circle cx="${x}" cy="${y}" r="16.5" fill="none" stroke="#23528f" stroke-width="1.6"/>`;
       if (st === 'approved') return s + `<circle cx="${x}" cy="${y}" r="10" fill="${c}"/><path d="M${x - 4.5} ${y}l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
       if (st === 'rejected') return s + `<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M${x - 4} ${y - 4}l8 8m0-8-8 8" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
       const txt = t => `<text x="${x}" y="${y + 3.6}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c}">${t}</text>`;
@@ -992,20 +995,20 @@
       else if (it.kind === 'circle-x') s += ring + `<path d="M${x - 5.5} ${y - 5.5}l11 11m0-11-11 11" stroke="${c}" stroke-width="1.4"/>`;
       else if (it.kind === 'circle-text') s += ring + txt(esc(it.tag || ''));
       else s += ring;
-      if (it.warn && (st === 'attention' || st === 'missing')) s += `<circle cx="${x + 9}" cy="${y - 9}" r="4.5" fill="#C98A12" stroke="#fff" stroke-width="1.2"/>`;
+      if (it.warn && (st === 'attention' || st === 'missing')) s += `<circle cx="${x + 9}" cy="${y - 9}" r="4.5" fill="#9c5f06" stroke="#fff" stroke-width="1.2"/>`;
       return s;
     }
     function markerSvg(it) {
-      const st = it.status, c = ST[st].c, sel = S.sel === it.id;
+      const st = it.status, c = PC[st], sel = S.sel === it.id;
       const cls = 'mk' + (sel ? ' is-sel' : '') + (S.sel && !sel ? ' is-dim' : '') + (S.ping && sel ? ' is-ping' : '');
       const label = `${it.name}, ${ST[st].label}${it.qty != null ? ', ' + qtyText(it) : ''}. Press Enter to open its details.`;
       let g = `<g class="${cls}" data-act="select" data-id="${it.id}" data-fk="m-${it.id}" tabindex="0" role="button" aria-label="${esc(label)}">`;
       if (it.run) {
         const dash = st === 'missing' ? ' stroke-dasharray="7 5"' : (st === 'rejected' ? ' stroke-dasharray="2 5"' : '');
         g += `<path d="${it.run}" fill="none" stroke="transparent" stroke-width="20"/>`;
-        if (sel) g += `<path d="${it.run}" fill="none" stroke="#1D5BD8" stroke-opacity=".22" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+        if (sel) g += `<path d="${it.run}" fill="none" stroke="#23528f" stroke-opacity=".2" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
         g += `<path d="${it.run}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
-        if (it.warn && (st === 'attention' || st === 'missing')) g += '<circle cx="60" cy="215" r="5" fill="#C98A12" stroke="#fff" stroke-width="1.2"/>';
+        if (it.warn && (st === 'attention' || st === 'missing')) g += '<circle cx="60" cy="215" r="5" fill="#9c5f06" stroke="#fff" stroke-width="1.2"/>';
       }
       it.pts.forEach(([x, y]) => { g += glyph(it, x, y, c, st, sel); });
       return g + '</g>';
@@ -1018,15 +1021,21 @@
     function paintSheetSvg() {
       const svg = $('[data-bp-svg]', appEl), b = viewBoxNow();
       svg.setAttribute('viewBox', `${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}`);
-      svg.innerHTML = '<rect x="0" y="0" width="600" height="400" fill="#fbf8f1"/>' +
+      svg.innerHTML = '<rect x="0" y="0" width="600" height="400" fill="#fdfcf9"/>' +
         '<path d="M40 20H580V380H40Z" class="w"/><path d="M40 210H580M40 260H580M300 20V210M200 260V380M380 260V380" class="w2"/><rect x="500" y="350" width="76" height="26" class="w2"/>' +
+        '<text x="508" y="367" font-size="8" fill="#8a857c" font-family="IBM Plex Mono, monospace">E-201</text>' +
         S.items.map(markerSvg).join('');
       const vp = $('[data-mm-vp]', appEl);
       vp.setAttribute('x', (b.x / 5).toFixed(1)); vp.setAttribute('y', (b.y / 5).toFixed(1));
       vp.setAttribute('width', (b.w / 5).toFixed(1)); vp.setAttribute('height', (b.h / 5).toFixed(1));
+      const z = $('[data-bp-zoom]', appEl); if (z) z.textContent = Math.round(S.zoom * 100) + '%';
+      const miss = S.items.some(i => i.id === 'cd' && i.status === 'missing');
+      $('[data-bp-banner]', appEl).hidden = !miss;
+      $('[data-bp-scale]', appEl).textContent = miss ? 'Scale not set' : 'Scale 1/8" = 1\'-0"';
     }
     function paintCards() {
-      const live = DEMO.sheets.find(s => s.live), open = S.items.filter(i => i.status !== 'approved' && i.status !== 'rejected').length;
+      const open = S.items.filter(i => i.status !== 'approved' && i.status !== 'rejected').length;
+      const warn = S.items.filter(i => i.warn && (i.status === 'attention' || i.status === 'missing')).length;
       const hasAttn = S.items.some(i => i.status === 'attention' || i.status === 'missing');
       const list = DEMO.sheets.filter(s => {
         const tags = s.live ? ['electrical'].concat(hasAttn ? ['attention'] : [], open ? [] : ['reviewed']) : s.tags;
@@ -1035,53 +1044,51 @@
         return !q || (s.code + ' ' + s.title).toLowerCase().includes(q);
       });
       $('[data-bp-cards]', appEl).innerHTML = list.map(s => {
-        const badges = s.live ? [open ? `${open} to review` : 'Reviewed'] : s.badges || [];
-        return `<li><button type="button" class="sheet-card${s.live ? ' is-live' : ''}" data-act="sheetcard" data-code="${s.code}" aria-current="${s.live ? 'true' : 'false'}">
-          <span class="sc-thumb" aria-hidden="true"><svg viewBox="0 0 60 40"><path d="M4 3h52v34H4zM4 20h52M30 3v17"/></svg></span>
-          <span class="sc-code">${esc(s.code)}</span><span class="sc-title">${esc(s.title)}</span>
-          <span class="sc-badges">${badges.map(b => `<i>${esc(b)}</i>`).join('')}</span></button></li>`;
-      }).join('') || '<li class="sc-none">No sheets match.</li>';
+        const b = [];
+        if (s.live) { b.push('Rev 3'); if (warn) b.push(`<i class="warn">${warn} warning${warn > 1 ? 's' : ''}</i>`); if (!open) b.push('<i class="done">&#10003; Reviewed</i>'); }
+        else (s.badges || []).forEach(x => b.push(/warning/.test(x) ? `<i class="warn">${esc(x)}</i>` : x === 'Reviewed' ? '<i class="done">&#10003; Reviewed</i>' : esc(x)));
+        const dots = s.live ? S.items.slice(0, 6).map((it, k) => `<circle cx="${150 + k * 120}" cy="${300 + (k % 2) * 80}" r="34" fill="${PC[it.status]}"/>`).join('') : '';
+        return `<li><button type="button" class="bpx-row" data-act="sheetcard" data-code="${s.code}" aria-current="${s.live ? 'true' : 'false'}">
+          <span class="bpx-thumb" aria-hidden="true"><svg viewBox="0 0 1000 750"><rect x="80" y="80" width="840" height="520" fill="none" stroke="#c2beb4" stroke-width="26"/>${dots}</svg></span>
+          <span class="bpx-meta"><strong>${esc(s.code)}</strong><span class="bpx-t">${esc(s.title)}</span><span class="bpx-b">${b.map(x => x.startsWith('<i') ? x : `<i>${x}</i>`).join('')}</span></span></button></li>`;
+      }).join('') || '<li class="bpx-none">No sheets match that search. Clear the search to see all sheets.</li>';
       $$('[data-act="sf"]', appEl).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.sf)));
     }
     function paintPanel() {
-      const n = S.items.length, ok = okItems().length;
+      const n = S.items.length, ok = okItems().length, done = S.items.filter(i => i.status === 'approved' || i.status === 'rejected').length;
       const cnt = s => S.items.filter(i => i.status === s).length;
-      let h = `<div class="bp-prog"><p class="bp-prog-h">Review progress &mdash; <strong>${ok} of ${n}</strong> items approved</p>
-        <p class="bp-counts"><span>${pill('ready')} ${cnt('ready')}</span><span>${pill('approved')} ${cnt('approved')}</span><span>${pill('rejected')} ${cnt('rejected')}</span></p></div>`;
       const it = S.sel && byId(S.sel);
+      let h = '';
       if (!it) {
-        h += '<p class="bp-prompt">Select a symbol on the drawing to review its details, or press J to step through items.</p>' +
-          '<button class="mini primary" type="button" data-act="next" data-fk="bp-start">Start with the first item</button>';
+        h += `<div class="bpd-head"><h4 class="bp-prog-h">Review progress &mdash; <strong>${ok} of ${n}</strong> items approved</h4>
+          <div class="bpd-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${done}"><span style="width:${n ? done / n * 100 : 0}%"></span></div>
+          <ul class="bpd-counts">${['missing', 'attention', 'ready', 'approved', 'rejected'].map(s => `<li>${bpill(s)}<b>${cnt(s)}</b></li>`).join('')}</ul></div>
+          <div class="bpd-body"><p class="bp-prompt">Select a symbol on the drawing to review it, or press J to step through the items.</p>
+          <button class="bbtn primary" type="button" data-act="next" data-fk="bp-start">Start with the first item</button></div>`;
       } else {
-        const idx = S.items.indexOf(it);
-        const decided = it.status === 'approved' || it.status === 'rejected';
-        h += `<div class="bp-detail"><div class="bp-step"><span>${idx + 1} of ${n}</span>
-          <span><button type="button" class="mini" data-act="prev" data-fk="bp-prev" aria-label="Previous item">Prev</button><button type="button" class="mini" data-act="next" data-fk="bp-next" aria-label="Next item">Next</button></span></div>
-          <h4>${esc(it.name)}</h4><p>${pill(it.status)}</p>`;
+        const idx = S.items.indexOf(it), decided = it.status === 'approved' || it.status === 'rejected', blocked = it.status === 'missing';
+        h += `<div class="bpd-head"><p class="bpd-sys">${esc(it.cls)}</p><h4>${esc(it.name)}</h4><p>${bpill(it.status)}</p></div><div class="bpd-body">`;
+        if (it.warn && !decided) {
+          h += `<div class="bpd-warn"><p class="bpd-wt">${ic('<path d="M12 3 2 20h20z"/><path d="M12 10v4m0 3h.01"/>')}Warning</p>
+            <dl><div><dt>What BidMate saw</dt><dd>${esc(it.note)}</dd></div><div><dt>Why it matters</dt><dd>${esc(it.flag)}</dd></div>
+            <div><dt>What it assumed</dt><dd>${blocked ? 'Nothing. No footage is counted.' : 'Nothing. It is held out of the count.'}</dd></div>
+            <div><dt>What you can do</dt><dd>${blocked ? 'Add the scale from the title block.' : 'Say what it is, or reject it as not a device.'}</dd></div></dl></div>`;
+        } else h += `<p class="bp-ai"><span>BidMate note</span>${esc(it.note)}</p>`;
         if (decided) {
-          h += `<div class="bp-decide"><button type="button" class="mini" data-act="reopen" data-fk="bp-reopen">Undo decision</button></div>`;
-          if (it.status === 'rejected') {
-            const sel = DEMO.rejectReasons.map(r => `<option${r === it.reason ? ' selected' : ''}>${esc(r)}</option>`).join('');
-            h += `<label class="bp-field">Reason<select data-act="reason" data-fk="bp-reason">${sel}</select></label>`;
-          }
+          h += `<div class="bpd-dec"><button type="button" class="bbtn" data-act="reopen" data-fk="bp-reopen">Undo decision</button></div>`;
+          if (it.status === 'rejected') h += `<label class="bpd-field">Reason<select data-act="reason" data-fk="bp-reason">${DEMO.rejectReasons.map(r => `<option${r === it.reason ? ' selected' : ''}>${esc(r)}</option>`).join('')}</select></label>`;
         } else {
-          const blocked = it.status === 'missing';
-          h += `<div class="bp-decide"><button type="button" class="mini primary" data-act="accept" data-fk="bp-accept"${blocked ? ' disabled' : ''}>Accept</button>
-            <button type="button" class="mini" data-act="reject" data-fk="bp-reject">Reject</button>
-            <button type="button" class="mini" data-act="change" data-fk="bp-change" aria-expanded="${S.changing}">Change</button></div>`;
-          if (blocked) h += '<p class="bp-hint">Add the scale first. Nothing counts until it is measured and you approve it.</p>';
-          if (S.changing) {
-            const sel = DEMO.classes.map(c => `<option${c === it.cls ? ' selected' : ''}>${esc(c)}</option>`).join('');
-            h += `<div class="bp-change"><label class="bp-field">Classification<select data-fk="bp-cls" data-cls>${sel}</select></label><button type="button" class="mini primary" data-act="applychange" data-fk="bp-apply">Apply</button></div>`;
-          }
+          if (it.id === 'px') h += `<div class="bpd-what"><p class="bpd-q">What is this?</p><div class="bpd-chips">${['Not a device', 'Existing to remain'].map(r => `<button type="button" class="bchip" data-act="reject" data-reason="${r}" data-fk="bp-r-${r.length}">${r}</button>`).join('')}</div><p class="bpd-help">Say what it is, or pick one above.</p></div>`;
+          h += `<div class="bpd-dec"><button type="button" class="bbtn primary" data-act="accept" data-fk="bp-accept"${blocked ? ' disabled' : ''}>Accept <kbd>A</kbd></button>
+            <button type="button" class="bbtn" data-act="reject" data-fk="bp-reject">Reject <kbd>R</kbd></button>
+            <button type="button" class="bbtn" data-act="change" data-fk="bp-change" aria-expanded="${S.changing}">Change <kbd>E</kbd></button></div>`;
+          if (blocked) h += '<p class="bp-hint">Add the scale first. Nothing counts until it is measured and you approve it.</p><button type="button" class="bbtn primary" data-act="fixscale" data-fk="bp-fix">Add the scale from the title block</button>';
+          if (S.changing) h += `<div class="bpd-change"><label class="bpd-field">Classification<select data-fk="bp-cls" data-cls>${DEMO.classes.map(c => `<option${c === it.cls ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label><button type="button" class="bbtn primary" data-act="applychange" data-fk="bp-apply">Apply</button></div>`;
         }
-        h += `<dl class="bp-fields"><div><dt>Quantity</dt><dd>${esc(qtyText(it))}</dd></div><div><dt>Classification</dt><dd>${esc(it.cls)}</dd></div>
+        h += `<dl class="bpd-facts"><div><dt>Quantity</dt><dd>${esc(qtyText(it))}</dd></div><div><dt>Classification</dt><dd>${esc(it.cls)}</dd></div>
           <div><dt>Location</dt><dd>Sheet ${esc(it.sheet)}</dd></div>
-          <div><dt>Source evidence</dt><dd><button type="button" class="link" data-act="evidence" data-fk="bp-ev">${esc(it.evidence)}</button></dd></div></dl>`;
-        if (it.flag && (it.status === 'attention' || it.status === 'missing')) h += `<p class="bp-warn"><span aria-hidden="true"></span>${esc(it.flag)}</p>`;
-        h += `<p class="bp-ai"><span>BidMate note</span>${esc(it.note)}</p>`;
-        if (it.status === 'missing') h += '<button type="button" class="mini primary" data-act="fixscale" data-fk="bp-fix">Add the scale from the title block</button>';
-        h += '</div>';
+          <div><dt>Source evidence</dt><dd><button type="button" class="link" data-act="evidence" data-fk="bp-ev">${esc(it.evidence)}</button></dd></div></dl></div>
+          <div class="bpd-foot"><button type="button" class="bbtn" data-act="prev" data-fk="bp-prev" aria-label="Previous item">&larr; Previous <kbd>K</kbd></button><span>${idx + 1} of ${n}</span><button type="button" class="bbtn" data-act="next" data-fk="bp-next" aria-label="Next item">Next <kbd>J</kbd> &rarr;</button></div>`;
       }
       $('[data-bp-panel]', appEl).innerHTML = h;
     }
@@ -1090,9 +1097,13 @@
       const remaining = S.items.filter(i => i.status !== 'approved' && i.status !== 'rejected').length;
       const units = okItems().filter(i => i.unit === 'ea').reduce((s, i) => s + i.qty, 0);
       const ft = okItems().filter(i => i.unit === 'ft').reduce((s, i) => s + i.qty, 0);
+      const sys = {}; okItems().forEach(i => { sys[i.cls] = (sys[i.cls] || 0) + (i.qty || 0); });
+      const tot = Object.keys(sys).map(k => `<li><span>${esc(k)}</span><b>${sys[k].toLocaleString('en-US')}</b></li>`).join('') || '<li><span>Nothing approved yet</span></li>';
       $('[data-bp-status]', appEl).innerHTML =
-        `<span>Approved <strong>${c('approved')}</strong></span><span>Remaining <strong>${remaining}</strong></span><span>Needs attention <strong>${c('attention')}</strong></span>` +
-        `<span>Missing information <strong>${c('missing')}</strong></span><span>Approved units <strong>${units.toLocaleString('en-US')} ea${ft ? ' + ' + ft.toLocaleString('en-US') + ' ft' : ''}</strong></span>`;
+        `<div class="bpf-stats"><span>Approved <strong>${c('approved')}</strong></span><span>Remaining <strong>${remaining}</strong></span><span>Needs attention <strong>${c('attention')}</strong></span>` +
+        `<span>Missing information <strong>${c('missing')}</strong></span><span>Approved units <strong>${units.toLocaleString('en-US')} ea${ft ? ' + ' + ft.toLocaleString('en-US') + ' ft' : ''}</strong></span>` +
+        `<button type="button" class="bbtn" data-act="drawer" data-fk="bp-drawer" aria-expanded="${!!S.drawer}">System totals</button></div>` +
+        (S.drawer ? `<ul class="bpf-sys">${tot}</ul>` : '');
     }
     function paintBlueprint() {
       keepFocus(() => { paintCards(); paintSheetSvg(); paintPanel(); paintStatus(); });
@@ -1221,11 +1232,11 @@
       const n = S.items.length, i = S.sel ? S.items.findIndex(x => x.id === S.sel) : (d > 0 ? -1 : 0);
       select(S.items[(i + d + n) % n].id);
     }
-    function decide(kind) {
+    function decide(kind, reason) {
       const it = S.sel && byId(S.sel);
       if (!it) return;
       if (kind === 'accept') { it.status = 'approved'; track('demo_item_accepted', { item: it.id }); }
-      if (kind === 'reject') { it.status = 'rejected'; it.reason = it.id === 'px' ? 'Not a device' : DEMO.rejectReasons[0]; track('demo_item_rejected', { item: it.id }); }
+      if (kind === 'reject') { it.status = 'rejected'; it.reason = reason || (it.id === 'px' ? 'Not a device' : DEMO.rejectReasons[0]); track('demo_item_rejected', { item: it.id }); }
       if (kind === 'reopen') { it.status = it.base; it.reason = null; }
       S.changing = false;
       commit(); paintBlueprint(); paintChrome();
@@ -1238,7 +1249,7 @@
       paintChrome();
     }
     function zoom(z) { S.zoom = clamp(z, 1, 3); paintSheetSvg(); }
-    const TOOL_NOTES = { hand: 'Pan tool. In the full tool you drag the sheet to move around.', measure: 'Measure tool. In the full tool you click two points to measure a run.', search: 'Zoom search. In the full tool you drag a box to zoom to it.' };
+    const TOOL_NOTES = { hand: 'Pan tool. In the full tool you drag the sheet to move around.', measure: 'Calibrate. In the full tool you click two known points to set the scale.', search: 'Find. In the full tool you search the sheet text and jump to a match.' };
 
     appEl.addEventListener('click', e => {
       const t = e.target.closest('[data-act]');
@@ -1256,7 +1267,9 @@
       else if (a === 'select') select(id);
       else if (a === 'next') step(1);
       else if (a === 'prev') step(-1);
-      else if (a === 'accept' || a === 'reject' || a === 'reopen') decide(a);
+      else if (a === 'accept' || a === 'reject' || a === 'reopen') decide(a, t.dataset.reason);
+      else if (a === 'drawer') { S.drawer = !S.drawer; paintStatus(); }
+      else if (a === 'layers') { const pop = $('[data-bp-pop]', appEl); pop.hidden = !pop.hidden; t.setAttribute('aria-expanded', String(!pop.hidden)); }
       else if (a === 'change') { S.changing = !S.changing; paintBlueprint(); }
       else if (a === 'applychange') {
         const it = byId(S.sel), v = $('[data-cls]', appEl);
@@ -1330,7 +1343,14 @@
       const r = demo.getBoundingClientRect(), visible = r.top < innerHeight * .8 && r.bottom > innerHeight * .2;
       const k = e.key.toLowerCase();
       if ((k === 'j' || k === 'k') && visible) { e.preventDefault(); step(k === 'j' ? 1 : -1); }
-      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && t.closest && t.closest('.bp-viewer, .bp-panel')) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+      else if ((k === 'a' || k === 'r' || k === 'e') && visible && S.sel && !(t.matches && t.matches('button')) ) {
+        const it = byId(S.sel);
+        if (it && it.status !== 'approved' && it.status !== 'rejected') {
+          e.preventDefault();
+          if (k === 'a' && it.status !== 'missing') decide('accept'); else if (k === 'r') decide('reject'); else if (k === 'e') { S.changing = !S.changing; paintBlueprint(); }
+        }
+      }
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && t.closest && t.closest('.bpx-main, .bpx-detail')) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
     });
   }
 
