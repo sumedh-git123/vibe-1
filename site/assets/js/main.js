@@ -745,7 +745,7 @@
     };
     const pill = s => `<span class="pill s-${s}">${ST[s].label}</span>`;
     const qtyText = it => it.qty == null ? 'Not measured' : it.qty.toLocaleString('en-US') + ' ' + it.unit;
-    const panels = { entry: $('[data-state="entry"]', demo), process: $('[data-state="process"]', demo), app: $('[data-state="app"]', demo) };
+    const panels = { entry: $('[data-state="entry"]', demo), process: $('[data-state="process"]', demo), gate: $('[data-state="gate"]', demo), app: $('[data-state="app"]', demo) };
     const appEl = panels.app;
     const S = { project: null, file: null, view: 'plan', sel: null, zoom: 1, items: [], plan: {}, hist: [], hp: 0,
       chat: [], chatOpen: false, sf: 'all', sq: '', tool: null, note: '', ping: 0, changing: false, ssf: 'all', ssq: '', cols: true, hint: false };
@@ -850,9 +850,35 @@
     function finishRead() {
       cancelAnimationFrame(anim);
       $$('li', status).forEach(li => li.classList.add('done'));
-      enterApp();
+      if (S.unlocked) enterApp(); else { show('gate'); const h = $('.demo-h', panels.gate); if (h) h.focus({ preventScroll: true }); $('.gate-card', panels.gate).scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' }); }
     }
     $('[data-skip]', demo).addEventListener('click', finishRead);
+
+    /* ---- Details gate: first name + email (+ optional phone), sent to the same Formspree form as the demo request ---- */
+    const gateForm = $('[data-gate]', demo), gateErr = $('[data-gate-err]', demo);
+    gateForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = gateForm.elements, first = f.first.value.trim(), email = f.email.value.trim(), phone = f.phone.value.trim();
+      if (!first || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        gateErr.textContent = !first ? 'Add your first name to continue.' : 'Add a valid email to continue.';
+        gateErr.hidden = false; (!first ? f.first : f.email).focus(); return;
+      }
+      gateErr.hidden = true;
+      const btn = $('button[type=submit]', gateForm); btn.disabled = true; btn.textContent = 'Opening...';
+      const endpoint = $('[data-form]') && $('[data-form]').dataset.endpoint;
+      // A failed send never blocks the tour; it is only a lead we may miss.
+      try {
+        if (endpoint) {
+          const fd = new FormData();
+          fd.append('name', first); fd.append('email', email); if (phone) fd.append('phone', phone);
+          fd.append('project', S.project ? S.project.name : ''); fd.append('_subject', 'Tour access: ' + first);
+          await fetch(endpoint, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+        }
+      } catch (_) { /* carry on */ }
+      track('tour_unlocked', { phone: !!phone });
+      S.unlocked = true; btn.disabled = false; btn.textContent = 'Open the takeoff';
+      enterApp();
+    });
 
     /* ================= App shell ================= */
     const TITLES = { plan: 'Project plan', blueprint: 'Blueprint takeoff', sheet: 'Takeoff spreadsheet', estimate: 'Estimate summary' };
