@@ -23,38 +23,98 @@
   // The one-sheet email box under the demo result. Off until a real PDF exists, so nobody signs up for something that isn't there.
   const LEAD_MAGNET = { enabled: false, subject: 'One-sheet request' };
 
-  // Demo: canned results. Every run of a sample gives the same numbers (plus whatever the visitor approves).
-  // FOUNDER: replace pts/sheet drawing with a real sheet image and real counts when you have them.
-  const FX = [[150, 90], [250, 90], [150, 170], [250, 170], [400, 90], [500, 90]];
-  const REC = [[90, 140], [320, 40], [560, 150], [120, 350], [470, 350]];
-  const SIGN = [[300, 235], [520, 235]];
-  const RUN = 'M70 235H560V300H400V330';
-  const SAMPLES = [
-    { id: 'commercial', label: 'First floor, small commercial', sub: '12 sheets. Office and retail.', sheet: 'E-101',
-      baseTotal: 186400, baseDevices: 214, baseFixtures: 96, flagged: 2,
-      lines: [
-        { name: 'LED troffer, 2x4, Type A', sheet: 'E-101', qty: 48, unit: 'ea', cost: 21800, kind: 'fx', pts: FX },
-        { name: 'Duplex receptacle, 20A', sheet: 'E-101', qty: 112, unit: 'ea', cost: 11200, kind: 'rec', pts: REC },
-        { name: 'Exit sign, Type X', sheet: 'E-101', qty: 9, unit: 'ea', cost: 3150, kind: 'fx', pts: SIGN },
-        { name: 'Branch conduit, 3/4" EMT', sheet: 'E-201', qty: 1240, unit: 'ft', cost: 9600, kind: 'run', run: RUN, pts: [] }
-      ] },
-    { id: 'warehouse', label: 'Warehouse lighting', sub: '6 sheets. High-bay and exterior.', sheet: 'E-101',
-      baseTotal: 92300, baseDevices: 138, baseFixtures: 74, flagged: 1,
-      lines: [
-        { name: 'LED high-bay, 150W', sheet: 'E-101', qty: 64, unit: 'ea', cost: 30400, kind: 'fx', pts: FX },
-        { name: 'Occupancy sensor, high-bay', sheet: 'E-101', qty: 22, unit: 'ea', cost: 3900, kind: 'rec', pts: REC },
-        { name: 'Emergency egress light', sheet: 'E-102', qty: 14, unit: 'ea', cost: 4200, kind: 'fx', pts: SIGN },
-        { name: 'Feeder to panel LP-1, 2" EMT', sheet: 'E-201', qty: 480, unit: 'ft', cost: 7400, kind: 'run', run: RUN, pts: [] }
-      ] },
-    { id: 'fitout', label: 'Tenant fit-out', sub: '9 sheets. Suite 300.', sheet: 'E-102',
-      baseTotal: 241700, baseDevices: 302, baseFixtures: 118, flagged: 3,
-      lines: [
-        { name: 'Recessed LED downlight, 6"', sheet: 'E-102', qty: 86, unit: 'ea', cost: 18900, kind: 'fx', pts: FX },
-        { name: 'Floor box, power and data', sheet: 'E-102', qty: 18, unit: 'ea', cost: 9700, kind: 'rec', pts: REC },
-        { name: 'Panelboard, 225A', sheet: 'E-601', qty: 2, unit: 'ea', cost: 8600, kind: 'fx', pts: SIGN },
-        { name: 'Home runs from panel LP-2', sheet: 'E-201', qty: 960, unit: 'ft', cost: 11800, kind: 'run', run: RUN, pts: [] }
-      ] }
-  ];
+  // Demo: a simplified, canned copy of the real BidMate platform. Everything below is hard-coded and identical on
+  // every run. Nothing is uploaded and nothing is read. Edit the sample project here, in one place.
+  // FOUNDER: swap the drawn sheet for a real sample sheet image (an <image> in the viewer svg) and set item pts to match.
+  // LIVE HOOK: when BidMate has an API, replace DEMO.items, DEMO.plan and DEMO.estimate with the result of a real run.
+  const DEMO = {
+    firm: 'Sample Electric Co.',
+    laborRate: 62,        // $ per labor hour, used for the direct cost card
+    markup: 1.28,         // overhead and profit applied to approved direct cost in the sample bid
+    projects: [           // three sample projects; they share the same sample sheet and items
+      { id: 'kittles', name: 'Kittles Saxony', client: 'Huston Electric', due: 'Due in 30 days', sheets: 11, baseBid: 241300, sub: 'Office and retail. 11 sheets.' },
+      { id: 'riverside', name: 'Riverside Distribution Center', client: 'Dalton Builders', due: 'Due in 12 days', sheets: 8, baseBid: 186900, sub: 'Warehouse lighting and power. 8 sheets.' },
+      { id: 'suite300', name: 'Suite 300 Tenant Fit-Out', client: 'Marlow Properties', due: 'Due in 21 days', sheets: 9, baseBid: 127400, sub: 'Tenant fit-out. 9 sheets.' }
+    ],
+    nav: [   // the real tool's sections; the ones the demo does not build are shown greyed out
+      { label: 'Overview', off: true },
+      { group: 'Evidence', items: [{ label: 'Documents', off: true }, { label: 'Notes & assumptions', off: true }, { label: 'Project plan', view: 'plan' }] },
+      { group: 'Takeoff', items: [{ label: 'Blueprint takeoff', view: 'blueprint' }, { label: 'Takeoff spreadsheet', view: 'sheet' }] },
+      { group: 'Cost', items: [{ label: 'Assemblies', off: true }, { label: 'Labor', off: true }, { label: 'Material pricing', off: true }, { label: 'Phases and schedule', off: true }, { label: 'Estimate summary', view: 'estimate' }] },
+      { group: 'Close out', items: [{ label: 'Revisions', off: true }] }
+    ],
+    plan: {
+      intro: 'What the documents say this bid is. Confirm each line, correct it, or dismiss it; the takeoff reads what you leave standing.',
+      groups: [
+        { title: 'Scope stated in the documents', rows: [
+          { id: 'p1', code: 'Scope', title: 'Lighting, power and data for the first floor', src: 'Bid Instructions.pdf', quote: 'Base bid includes all electrical work shown on sheets E-000 through EP102.', amount: 0 },
+          { id: 'p2', code: 'Scope', title: 'Alternate 1: exterior site lighting', src: 'Bid Instructions.pdf', quote: 'Alternate 1 is priced separately and is not part of the base bid.', amount: 0 }
+        ] },
+        { title: 'Specification sections', rows: [
+          { id: 'p3', code: '26 05 01', title: 'GENERAL PROVISIONS', src: 'Specifications.pdf', quote: 'Furnish and install all labor, material and equipment required for a complete electrical system.', amount: 0 },
+          { id: 'p4', code: '26 05 19', title: 'LOW-VOLTAGE ELECTRICAL POWER CONDUCTORS AND CABLES', src: 'Specifications.pdf', quote: 'Conductors are copper, 600 volt, THHN/THWN-2 unless noted.', amount: 0 },
+          { id: 'p5', code: '26 51 00', title: 'INTERIOR LIGHTING', src: 'Specifications.pdf', quote: 'Provide luminaires as scheduled on the drawings, complete with lamps and drivers.', amount: 38400 },
+          { id: 'p6', code: '27 10 00', title: 'STRUCTURED CABLING', src: 'Specifications.pdf', quote: 'Provide data outlets and horizontal cabling to the telecom room.', amount: 21900 }
+        ] }
+      ],
+      choices: ['Included in this price', 'Excluded', 'By others']
+    },
+    sheets: [   // only EP101 is live in the demo; the rest are shown so it reads as a full tool
+      { code: 'E-000', title: 'Electrical symbols and abbreviations', badges: ['Legend'], tags: ['electrical'] },
+      { code: 'ES100', title: 'Electrical site plan', badges: ['Reviewed'], tags: ['electrical', 'reviewed'] },
+      { code: 'EL101', title: 'First floor lighting plan', badges: ['7 warnings', 'Reviewed'], tags: ['electrical', 'attention', 'reviewed'] },
+      { code: 'EL201', title: 'Electrical lighting elevations', badges: ['1 warning', 'Reviewed'], tags: ['electrical', 'attention', 'reviewed'] },
+      { code: 'EP101', title: 'First floor power plan', live: true, tags: ['electrical'] },
+      { code: 'EP102', title: 'Roof power plan', tags: ['electrical'] }
+    ],
+    // The items on the live sheet. status: ready | approved | attention | missing. base is where Undo returns to.
+    items: [
+      { id: 'sw', name: 'Single-pole switch', qty: 6, unit: 'ea', cls: 'Power', sheet: 'EP101', status: 'ready', base: 'ready', material: 300, hours: 4, kind: 'circle-s',
+        evidence: 'Counted from the drawing at 6 locations, EP101',
+        note: 'Matches the legend symbol for a single-pole switch. Counted at every place it appears.',
+        pts: [[72, 110], [72, 300], [308, 110], [308, 300], [548, 110], [548, 300]] },
+      { id: 'jb', name: 'Junction box', qty: 12, unit: 'ea', cls: 'Power', sheet: 'EP101', status: 'ready', base: 'ready', material: 208, hours: 6, kind: 'square',
+        evidence: 'Counted from the drawing at 12 locations, EP101',
+        note: 'Matches the legend symbol for a junction box. Counted at every place it appears.',
+        pts: [[150, 40], [250, 40], [420, 40], [150, 360], [250, 360], [420, 360]] },
+      { id: 'lf', name: 'Luminaire type F', qty: 30, unit: 'ea', cls: 'Lighting', sheet: 'EP101', status: 'approved', base: 'ready', material: 4316, hours: 30, kind: 'circle-x',
+        evidence: 'Counted from the drawing at 30 locations, EP101',
+        note: 'Matches the luminaire schedule on the drawing. Counted at every place the type tag appears.',
+        pts: [[140, 110], [220, 110], [140, 190], [220, 190], [380, 110], [460, 110]] },
+      { id: 'do', name: 'Data outlet', qty: 22, unit: 'ea', cls: 'Data', sheet: 'EP101', status: 'approved', base: 'ready', material: 873, hours: 16, kind: 'tri',
+        evidence: 'Counted from the drawing at 22 locations, EP101',
+        note: 'Matches the legend symbol for a data outlet. Counted at every place it appears.',
+        pts: [[100, 250], [180, 300], [260, 250], [360, 300], [440, 250], [520, 300]] },
+      { id: 'px', name: 'Unclassified symbol (P)', qty: 4, unit: 'ea', cls: 'Unknown', sheet: 'EP101', status: 'attention', base: 'attention', material: 0, hours: 0, kind: 'circle-p', warn: true,
+        evidence: 'Counted from the drawing at 4 locations, EP101',
+        note: "Tag P appears 4 times on EP101 and is also defined in the legend's abbreviations block, so it likely labels another device rather than being one itself.",
+        flag: 'Not in the legend as a device, so it is held for your decision. It carries no price until it is classified.',
+        pts: [[330, 200], [420, 200], [300, 260], [480, 260]] },
+      { id: 'cd', name: 'Branch conduit, 3/4" EMT', qty: null, fixQty: 1240, unit: 'ft', cls: 'Power', sheet: 'EP101', status: 'missing', base: 'missing', material: 2980, hours: 28, kind: 'run', warn: true,
+        evidence: 'Run traced on the drawing, EP101',
+        note: "The scale is missing on this sheet, so the footage can't be measured. Add it from the title block to bring it into the count.",
+        flag: 'Scale missing on EP101. This footage stays out of the total until you add it.',
+        run: 'M60 215H300V335H540', pts: [] }
+    ],
+    rejectReasons: ['Existing to remain', 'Not a device', 'Duplicate count'],
+    classes: ['Lighting', 'Power', 'Data', 'Unknown'],
+    estimate: {   // listed on the estimate summary with a plain-English reason each
+      assumed: [
+        { title: 'Fire alarm by others', reason: 'No document addressed fire alarm, and this estimate excluded it. Standard exclusion.' },
+        { title: 'Temporary power by the general contractor', reason: 'The documents are silent on temporary power. Assumed provided by the GC and not priced.' },
+        { title: 'Utility service and metering', reason: 'Assumed by the utility and the owner. Not priced here.' },
+        { title: 'Lighting controls programming', reason: 'Assumed by the controls vendor, as the specifications place it outside the electrical scope.' },
+        { title: 'Final connections to owner equipment', reason: 'No equipment list was provided. Assumed by others.' },
+        { title: 'Firestopping at rated penetrations', reason: 'Assumed by the general contractor, as is usual.' }
+      ]
+    },
+    chat: {
+      title: 'Ask about this project',
+      chips: ['Why is this item flagged?', 'Where did this count come from?', "What's excluded from this bid?"],
+      excluded: 'Fire alarm, temporary power, utility service and metering, controls programming, owner-equipment connections and firestopping. Each one is listed on the estimate summary with the reason it was left out.',
+      nudge: "Good question. That's exactly the kind of thing we'll walk through live. Want to book a call?"
+    }
+  };
 
   // Analytics hook. The site has no analytics yet: events go to window.dataLayer if you add Google Tag Manager,
   // and do nothing otherwise. Swap in your own tracker here.
@@ -669,52 +729,75 @@
     update();
   }
 
-  /* ---------- Demo: upload, read, review a few lines, get a number ----------
-     A scripted sample. Nothing is uploaded or read: a chosen file is only named, and every run uses the canned sample above.
-     LIVE HOOK: when BidMate has an API, process the real file in runProcess() and build the review lines and total from its result. */
+  /* ---------- Demo: a simplified, scripted copy of the real platform ----------
+     Nothing is uploaded or read: a chosen file is only named, and every run shows the same sample project.
+     Sections: entry, reading, then an app shell with Project plan, Blueprint takeoff, Takeoff spreadsheet,
+     Estimate summary and a scripted chat. */
   const demo = $('[data-demo]');
   if (demo) {
-    const ORDER = ['upload', 'process', 'review', 'result'];
-    const panels = {};
-    $$('[data-state]', demo).forEach(p => { panels[p.dataset.state] = p; });
-    const stepEls = $$('[data-step]', demo);
-    const nameIn = $('[data-demo-name]', demo);
-    let sample = null, project = '', file = null, decisions = [], focusIdx = -1, anim = 0;
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ST = {
+      ready: { label: 'Ready to review', c: '#2A6FDB' }, approved: { label: 'Estimator approved', c: '#1E9A68' },
+      attention: { label: 'Needs attention', c: '#C98A12' }, missing: { label: 'Missing information', c: '#D4462F' },
+      rejected: { label: 'Rejected', c: '#6C7585' }
+    };
+    const pill = s => `<span class="pill s-${s}">${ST[s].label}</span>`;
+    const qtyText = it => it.qty == null ? 'Not measured' : it.qty.toLocaleString('en-US') + ' ' + it.unit;
+    const panels = { entry: $('[data-state="entry"]', demo), process: $('[data-state="process"]', demo), app: $('[data-state="app"]', demo) };
+    const appEl = panels.app;
+    const S = { project: null, file: null, view: 'plan', sel: null, zoom: 1, items: [], plan: {}, hist: [], hp: 0,
+      chat: [], chatOpen: false, sf: 'all', sq: '', tool: null, note: '', ping: 0, changing: false, ssf: 'all', ssq: '', cols: true, hint: false };
+    const byId = id => S.items.find(i => i.id === id);
+    const cost = it => (it.material || 0) + (it.hours || 0) * DEMO.laborRate;
+    const okItems = () => S.items.filter(i => i.status === 'approved');
+    const direct = () => okItems().reduce((s, i) => s + cost(i), 0);
+    const excluded = () => DEMO.plan.groups.reduce((s, g) => s + g.rows.reduce((t, r) => { const p = S.plan[r.id]; return t + (p && (p.dismissed || p.choice) ? r.amount : 0); }, 0), 0);
+    const bidNumber = () => Math.round((S.project.baseBid + direct() * DEMO.markup - excluded()) / 100) * 100;
+    const view = v => $(`[data-pane="${v}"]`, appEl);
 
-    function go(name, focus = true) {
-      ORDER.forEach(k => { panels[k].hidden = k !== name; });
-      stepEls.forEach(li => {
-        const i = ORDER.indexOf(li.dataset.step), c = ORDER.indexOf(name);
-        li.classList.toggle('is-on', i === c);
-        li.classList.toggle('is-done', i < c);
-      });
-      if (focus) { const h = $('.demo-h', panels[name]); if (h) h.focus({ preventScroll: true }); }
-      const top = demo.getBoundingClientRect().top;
-      if (top < 70 || top > innerHeight * .55) demo.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
-      setTimeout(layoutThread, 60);
+    /* ---- history for undo and redo ---- */
+    const snap = () => JSON.stringify(S.items.map(i => [i.id, i.status, i.cls, i.qty, i.reason || null]));
+    const restore = s => JSON.parse(s).forEach(([id, st, cls, qty, reason]) => { const it = byId(id); it.status = st; it.cls = cls; it.qty = qty; it.reason = reason; });
+    function commit() { S.hist = S.hist.slice(0, S.hp + 1); S.hist.push(snap()); S.hp = S.hist.length - 1; }
+
+    /* ---- keep the keyboard place when a region is re-drawn ---- */
+    function keepFocus(fn) {
+      const a = document.activeElement, fk = a && a.dataset && a.dataset.fk && demo.contains(a) ? a.dataset.fk : null;
+      fn();
+      if (fk) {
+        const n = demo.querySelector(`[data-fk="${fk}"]`);
+        if (n) { n.focus({ preventScroll: true }); if (n.setSelectionRange && /^(text|search)$/.test(n.type)) { const l = n.value.length; n.setSelectionRange(l, l); } }
+      }
     }
 
-    /* State 1: upload (the file is only named, never read) */
-    const sBox = $('[data-samples]', demo);
-    SAMPLES.forEach((smp, i) => {
+    function show(name) {
+      Object.keys(panels).forEach(k => { panels[k].hidden = k !== name; });
+      const top = demo.getBoundingClientRect().top;
+      if (top < 70 || top > innerHeight * .55) demo.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+      setTimeout(layoutThread, 80);
+    }
+
+    /* ================= Entry ================= */
+    const nameIn = $('[data-demo-name]', demo), sBox = $('[data-samples]', demo);
+    DEMO.projects.forEach((p, i) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'demo-sample';
       b.innerHTML = '<span><span class="demo-sample-name"></span><span class="demo-sample-sub"></span></span><span class="demo-sample-go" aria-hidden="true">&rarr;</span>';
-      $('.demo-sample-name', b).textContent = smp.label;
-      $('.demo-sample-sub', b).textContent = smp.sub;
+      $('.demo-sample-name', b).textContent = p.name;
+      $('.demo-sample-sub', b).textContent = p.sub;
       b.addEventListener('click', () => start(i));
       sBox.appendChild(b);
     });
-
     const fileIn = $('[data-file]', demo), drop = $('[data-drop]', demo);
     const fileName = $('[data-file-name]', demo), runFile = $('[data-run-file]', demo);
     const sizeOf = f => f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
     function setFile(f) {
-      file = f || null;
+      S.file = f || null;
       fileName.textContent = f ? `${f.name} (${sizeOf(f)})` : 'PDF, DWG or images';
       runFile.disabled = !f;
       drop.classList.toggle('has-file', !!f);
+      if (f) track('demo_file_chosen');
     }
     fileIn.addEventListener('change', () => setFile(fileIn.files[0]));
     ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('is-over'); }));
@@ -723,20 +806,26 @@
     runFile.addEventListener('click', () => start(0));
 
     function start(i) {
-      sample = SAMPLES[i];
-      project = nameIn.value.trim() || (file ? file.name.replace(/\.[^.]+$/, '') : sample.label);
-      track('demo_sample_run', { sample: sample.id, own_file: !!file });
-      go('process');
+      const typed = nameIn.value.trim();
+      S.project = Object.assign({}, DEMO.projects[i]);
+      if (typed) S.project.name = typed;
+      else if (S.file) S.project.name = S.file.name.replace(/\.[^.]+$/, '');
+      S.items = DEMO.items.map(it => Object.assign({}, it));
+      S.plan = {}; S.sel = null; S.zoom = 1; S.chat = []; S.chatOpen = false; S.changing = false; S.note = ''; S.hint = false;
+      S.hist = [snap()]; S.hp = 0;
+      track('demo_started', { project: DEMO.projects[i].id, own_file: !!S.file });
+      show('process');
       runProcess();
     }
 
-    /* State 2: the black box. A few high-level status lines, then on to the review. */
+    /* ================= Reading (the black box) ================= */
     const bar = $('[data-bar]', demo), status = $('[data-status]', demo);
+    let anim = 0;
     function runProcess() {
-      const lines = [`Reading sheet ${sample.sheet}`, 'Finding the legend', 'Counting devices', "Flagging what it can't confirm", 'Building the lines for your review'];
+      const lines = ['Reading the sheets', 'Finding the legend', 'Counting devices', "Flagging what it can't confirm"];
       status.textContent = '';
       bar.style.width = '0%';
-      const total = reduced ? 1400 : 5200, t0 = performance.now();
+      const total = reduced ? 1400 : 5000, t0 = performance.now();
       let shown = 0;
       cancelAnimationFrame(anim);
       const tick = () => {
@@ -759,128 +848,466 @@
     function finishRead() {
       cancelAnimationFrame(anim);
       $$('li', status).forEach(li => li.classList.add('done'));
-      decisions = sample.lines.map(() => null);
-      focusIdx = -1;
-      buildReview();
-      go('review');
+      enterApp();
     }
     $('[data-skip]', demo).addEventListener('click', finishRead);
 
-    /* State 3: a glimpse. One sheet, four lines to accept or decline. */
-    const sheetSvg = $('[data-demo-sheet]', demo), linesUl = $('[data-demo-lines]', demo);
-    const LAB = { null: 'Ready to review', yes: 'Approved', no: 'Declined' };
-    const ICO = { null: 'i-ready', yes: 'i-approved', no: 'i-x' };
-    const qtyText = l => l.qty.toLocaleString('en-US') + ' ' + l.unit;
-
-    function buildReview() {
-      $('[data-project]', demo).textContent = project;
-      $('[data-sheet-label]', demo).textContent = `Sample run. Sheet ${sample.sheet}.`;
-      $('[data-tally-total]', demo).textContent = sample.lines.length;
-      linesUl.textContent = '';
-      sample.lines.forEach((l, i) => {
-        const li = document.createElement('li');
-        li.className = 'demo-line';
-        li.dataset.i = i;
-        li.tabIndex = 0;
-        li.innerHTML =
-          '<span class="demo-line-name"></span><span class="demo-line-meta"></span>' +
-          '<span class="demo-line-state"><svg aria-hidden="true"><use href="#i-ready"/></svg><span></span></span>' +
-          '<span class="demo-line-act"><button type="button" class="mini" data-d="yes" aria-pressed="false">Accept</button>' +
-          '<button type="button" class="mini" data-d="no" aria-pressed="false">Decline</button></span>';
-        $('.demo-line-name', li).textContent = l.name;
-        $('.demo-line-meta', li).textContent = `Sheet ${l.sheet} · ${qtyText(l)}`;
-        $$('button', li).forEach(b => b.addEventListener('click', e => {
-          e.stopPropagation();
-          decisions[i] = decisions[i] === b.dataset.d ? null : b.dataset.d;   // press again to undo
-          focusIdx = i;
-          paintReview();
-        }));
-        li.addEventListener('click', () => { focusIdx = focusIdx === i ? -1 : i; paintReview(); });
-        linesUl.appendChild(li);
-      });
-      paintReview();
+    /* ================= App shell ================= */
+    const TITLES = { plan: 'Project plan', blueprint: 'Blueprint takeoff', sheet: 'Takeoff spreadsheet', estimate: 'Estimate summary' };
+    function enterApp() {
+      $('[data-firm]', appEl).textContent = DEMO.firm;
+      $('[data-proj-name]', appEl).textContent = S.project.name;
+      $('[data-proj-client]', appEl).textContent = S.project.client;
+      $('[data-proj-due]', appEl).textContent = S.project.due;
+      $('[data-proj-sheets]', appEl).textContent = S.project.sheets + ' sheets';
+      buildNav(); buildBlueprint(); buildChat();
+      show('app');
+      setView('plan');
+    }
+    function buildNav() {
+      const item = n => n.view
+        ? `<li><button type="button" class="nav-i" data-act="goto" data-view="${n.view}" data-fk="nav-${n.view}">${esc(n.label)}</button></li>`
+        : `<li><span class="nav-i is-off" aria-disabled="true" title="In the full tool">${esc(n.label)}</span></li>`;
+      $('[data-nav]', appEl).innerHTML = '<ul>' + DEMO.nav.map(n => n.group
+        ? `<li class="nav-g"><p>${esc(n.group)}</p><ul>${n.items.map(item).join('')}</ul></li>` : item(n)).join('') + '</ul>';
+    }
+    function setView(v, focus = true) {
+      S.view = v;
+      Object.keys(TITLES).forEach(k => { view(k).hidden = k !== v; });
+      $$('.nav-i[data-view]', appEl).forEach(b => b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false'));
+      ({ plan: renderPlan, blueprint: paintBlueprint, sheet: renderSheet, estimate: renderEstimate })[v]();
+      paintChrome();
+      const h = $('.app-h', view(v));
+      if (focus && h) h.focus({ preventScroll: true });
+      const top = appEl.getBoundingClientRect().top;
+      if (top < 60 || top > innerHeight * .5) appEl.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+      setTimeout(layoutThread, 80);
+      track('demo_view', { view: v });
+    }
+    function paintChrome() {
+      const ok = okItems().length, n = S.items.length;
+      $('[data-prog-bar]', appEl).style.width = (ok / n * 100).toFixed(0) + '%';
+      $('[data-prog-text]', appEl).textContent = `${ok} of ${n} items approved`;
+      $('[data-top-title]', appEl).textContent = TITLES[S.view];
+      const open = S.items.some(i => i.status !== 'approved' && i.status !== 'rejected');
+      const chip = $('[data-top-chip]', appEl);
+      chip.className = 'pill s-' + (open ? 'ready' : 'approved');
+      chip.textContent = open ? 'Ready to review' : 'Reviewed';
+      $('[data-undo]', appEl).disabled = S.hp <= 0;
+      $('[data-redo]', appEl).disabled = S.hp >= S.hist.length - 1;
+      $('[data-finish]', appEl).hidden = S.view !== 'blueprint';
+      $('[data-hint]', appEl).hidden = !S.hint;
+      $('[data-chat-ctx]', appEl).textContent = chatContext();
     }
 
-    function paintReview() {
-      // The sheet: walls, then one marker group per line, coloured by its state.
-      sheetSvg.textContent = '';
-      el('path', { d: 'M40 20H580V380H40Z', class: 'w' }, sheetSvg);
-      el('path', { d: 'M40 210H580M40 260H580M300 20V210M200 260V380M380 260V380', class: 'w2' }, sheetSvg);
-      el('rect', { x: 500, y: 350, width: 76, height: 26, class: 'w2' }, sheetSvg);
-      sample.lines.forEach((l, i) => {
-        const d = decisions[i];
-        const g = el('g', { class: 'mk' + (focusIdx >= 0 && focusIdx !== i ? ' is-dim' : '') + (focusIdx === i ? ' is-focus' : '') }, sheetSvg);
-        const c = d === 'yes' ? '#1E9A68' : d === 'no' ? '#8A93A3' : '#2A6FDB';
-        if (l.run) {
-          el('path', { d: l.run, fill: 'none', stroke: c, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': d === 'no' ? '3 6' : (d === 'yes' ? '' : '6 5') }, g);
-        }
-        l.pts.forEach(([x, y]) => {
-          if (focusIdx === i) el('circle', { cx: x, cy: y, r: 17, fill: 'none', stroke: '#1D5BD8', 'stroke-width': 1.5 }, g);
-          if (d === 'yes') {
-            el('circle', { cx: x, cy: y, r: 10, fill: c }, g);
-            el('path', { d: `M${x - 4.5} ${y}l3 3 6-6.5`, fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-          } else if (d === 'no') {
-            el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: c, 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }, g);
-            el('path', { d: `M${x - 4} ${y - 4}l8 8m0-8-8 8`, stroke: c, 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
-          } else {
-            el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: c, 'stroke-width': 2 }, g);
-            if (l.kind === 'fx') el('path', { d: `M${x - 6} ${y - 6}l12 12m0-12-12 12`, stroke: c, 'stroke-width': 1.4 }, g);
-            if (l.kind === 'rec') el('path', { d: `M${x - 3} ${y - 5}v10M${x + 3} ${y - 5}v10`, stroke: c, 'stroke-width': 1.4 }, g);
+    /* ================= Project plan ================= */
+    function planRow(r) {
+      const st = S.plan[r.id] || (S.plan[r.id] = { choice: 0, dismissed: false, src: false, corr: false });
+      const badge = st.dismissed ? '<span class="pill s-rejected">Dismissed</span>'
+        : (st.choice ? `<span class="pill s-attention">${esc(DEMO.plan.choices[st.choice])}</span>` : '<span class="pill s-approved">Confirmed</span>');
+      const opts = DEMO.plan.choices.map((c, i) => `<option value="${i}"${i === st.choice ? ' selected' : ''}>${esc(c)}</option>`).join('');
+      return `<article class="plan-row${st.dismissed ? ' is-off' : ''}">
+        <div class="plan-top">${badge}<h5><span class="plan-code">${esc(r.code)}</span> ${esc(r.title)}</h5></div>
+        <div class="plan-ctl"><label>This work is <select data-act="choice" data-id="${r.id}" data-fk="c-${r.id}"${st.dismissed ? ' disabled' : ''}>${opts}</select></label>
+          <p>What the estimate prices. Anything other than included is left out of the number.</p></div>
+        <div class="plan-btns">
+          <button type="button" class="mini" data-act="pcorrect" data-id="${r.id}" data-fk="pc-${r.id}">Correct</button>
+          <button type="button" class="mini" data-act="pdismiss" data-id="${r.id}" data-fk="pd-${r.id}"${st.dismissed ? ' disabled' : ''}>Dismiss</button>
+          <button type="button" class="mini" data-act="preopen" data-id="${r.id}" data-fk="pr-${r.id}"${st.dismissed ? '' : ' disabled'}>Reopen</button>
+          <button type="button" class="mini" data-act="psource" data-id="${r.id}" data-fk="ps-${r.id}" aria-expanded="${st.src}">View source</button>
+        </div>
+        ${st.corr ? '<p class="plan-note">Corrections are made here in the full tool. This sample keeps the line as BidMate read it.</p>' : ''}
+        ${st.src ? `<blockquote class="plan-src">${esc(r.quote)}<cite>${esc(r.src)} &middot; Open document</cite></blockquote>` : ''}
+      </article>`;
+    }
+    function renderPlan() {
+      keepFocus(() => {
+        view('plan').innerHTML =
+          `<h3 class="app-h" tabindex="-1">Project plan</h3><p class="app-intro">${esc(DEMO.plan.intro)}</p>` +
+          DEMO.plan.groups.map(g => `<section class="plan-group"><h4>${esc(g.title)}</h4>${g.rows.map(planRow).join('')}</section>`).join('') +
+          '<div class="app-next"><p>First, BidMate reads your specs and lists what the bid includes. You confirm each line.</p>' +
+          '<button class="btn" type="button" data-act="goto" data-view="blueprint">Next: Blueprint takeoff &rarr;</button></div>';
+      });
+      paintChrome();
+    }
+
+    /* ================= Blueprint takeoff (the main event) ================= */
+    function buildBlueprint() {
+      const tabs = [['all', 'All'], ['electrical', 'Electrical'], ['attention', 'Needs attention'], ['reviewed', 'Reviewed']]
+        .map(([k, l]) => `<button type="button" data-act="sf" data-f="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('');
+      const tools = [['hand', 'Pan', '<path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-1V4.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V14c0 4-2 6-5 6s-4.5-1.5-6-4l-2-3.5a1.5 1.5 0 0 1 2.5-1.5L8 13" />'],
+        ['measure', 'Measure', '<path d="M3 17 17 3l4 4L7 21z M7 13l2 2m1-5 2 2m1-5 2 2" />'],
+        ['search', 'Zoom search', '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>']]
+        .map(([k, l, d]) => `<button type="button" class="tool" data-act="tool" data-t="${k}" aria-pressed="false" aria-label="${l}" title="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg></button>`).join('');
+      view('blueprint').innerHTML =
+        `<div class="bp">
+          <h3 class="app-h" tabindex="-1">Blueprint takeoff</h3>
+          <div class="bp-sheets">
+            <div class="bp-sheets-bar">
+              <div class="bp-tabs" role="group" aria-label="Filter sheets">${tabs}</div>
+              <label class="sr" for="bp-search">Search sheets</label>
+              <input id="bp-search" type="search" data-act="ssearch" placeholder="Search sheets" autocomplete="off">
+            </div>
+            <ul class="bp-cards" data-bp-cards></ul>
+          </div>
+          <div class="bp-grid">
+            <div class="bp-viewer">
+              <div class="bp-tools" role="toolbar" aria-label="Drawing tools">${tools}
+                <span class="tool-sep" aria-hidden="true"></span><span class="tool-lab">Zoom</span>
+                <button type="button" class="tool" data-act="zoomout" aria-label="Zoom out">&minus;</button>
+                <button type="button" class="tool" data-act="zoomin" aria-label="Zoom in">+</button>
+                <button type="button" class="tool wide" data-act="fit">Fit</button>
+                <span class="tool-scale">1/16" = 1'</span>
+              </div>
+              <div class="bp-canvas">
+                <!-- FOUNDER: put a real sample sheet image behind the markers here (an <image> as the first child of this svg), and move each item's pts in DEMO.items to match. -->
+                <svg class="bp-svg" data-bp-svg viewBox="0 0 600 400" role="group" aria-label="Sample sheet EP101, first floor power plan. Simplified for this demo."></svg>
+                <div class="bp-legend" aria-label="Legend">
+                  <p>Review status</p>
+                  <ul><li><i style="background:#D4462F"></i>Missing information</li><li><i style="background:#C98A12"></i>Needs attention</li><li><i style="background:#2A6FDB"></i>Ready to review</li><li><i style="background:#1E9A68"></i>Estimator approved</li></ul>
+                  <p>Overlay</p>
+                  <ul><li><i class="lg-dash"></i>Unverified measurement</li><li><i class="lg-dot"></i>Item has a warning</li></ul>
+                </div>
+                <svg class="bp-mini" data-bp-mini viewBox="0 0 120 80" aria-hidden="true"><rect class="mm-bg" x=".5" y=".5" width="119" height="79" rx="3"/><path class="mm-w" d="M8 6H112V74H8ZM8 40H112M60 6V40"/><rect class="mm-vp" data-mm-vp x="0" y="0" width="120" height="80"/></svg>
+              </div>
+              <p class="bp-note" data-bp-note aria-live="polite"></p>
+            </div>
+            <div class="bp-panel" data-bp-panel></div>
+          </div>
+          <div class="bp-status" data-bp-status></div>
+        </div>`;
+    }
+
+    function glyph(it, x, y, c, st, sel) {
+      let s = `<circle cx="${x}" cy="${y}" r="15" fill="transparent"/>`;
+      if (sel) s += `<circle cx="${x}" cy="${y}" r="16.5" fill="none" stroke="#1D5BD8" stroke-width="1.6"/>`;
+      if (st === 'approved') return s + `<circle cx="${x}" cy="${y}" r="10" fill="${c}"/><path d="M${x - 4.5} ${y}l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+      if (st === 'rejected') return s + `<circle cx="${x}" cy="${y}" r="9" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="3 3"/><path d="M${x - 4} ${y - 4}l8 8m0-8-8 8" stroke="${c}" stroke-width="1.6" stroke-linecap="round"/>`;
+      const txt = t => `<text x="${x}" y="${y + 3.6}" text-anchor="middle" font-size="10.5" font-weight="700" font-family="IBM Plex Mono, monospace" fill="${c}">${t}</text>`;
+      const ring = `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${c}" stroke-width="2"/>`;
+      if (it.kind === 'square') s += `<rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="2" fill="#fff" stroke="${c}" stroke-width="2"/>`;
+      else if (it.kind === 'tri') s += `<path d="M${x} ${y - 9}L${x + 9} ${y + 7}H${x - 9}Z" fill="#fff" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
+      else if (it.kind === 'circle-x') s += ring + `<path d="M${x - 5.5} ${y - 5.5}l11 11m0-11-11 11" stroke="${c}" stroke-width="1.4"/>`;
+      else if (it.kind === 'circle-s') s += ring + txt('S');
+      else if (it.kind === 'circle-p') s += ring + txt('P');
+      else s += ring;
+      if (it.warn && (st === 'attention' || st === 'missing')) s += `<circle cx="${x + 9}" cy="${y - 9}" r="4.5" fill="#C98A12" stroke="#fff" stroke-width="1.2"/>`;
+      return s;
+    }
+    function markerSvg(it) {
+      const st = it.status, c = ST[st].c, sel = S.sel === it.id;
+      const cls = 'mk' + (sel ? ' is-sel' : '') + (S.sel && !sel ? ' is-dim' : '') + (S.ping && sel ? ' is-ping' : '');
+      const label = `${it.name}, ${ST[st].label}${it.qty != null ? ', ' + qtyText(it) : ''}. Press Enter to open its details.`;
+      let g = `<g class="${cls}" data-act="select" data-id="${it.id}" data-fk="m-${it.id}" tabindex="0" role="button" aria-label="${esc(label)}">`;
+      if (it.run) {
+        const dash = st === 'missing' ? ' stroke-dasharray="7 5"' : (st === 'rejected' ? ' stroke-dasharray="2 5"' : '');
+        g += `<path d="${it.run}" fill="none" stroke="transparent" stroke-width="20"/>`;
+        if (sel) g += `<path d="${it.run}" fill="none" stroke="#1D5BD8" stroke-opacity=".22" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
+        g += `<path d="${it.run}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"${dash}/>`;
+        if (it.warn && (st === 'attention' || st === 'missing')) g += '<circle cx="60" cy="215" r="5" fill="#C98A12" stroke="#fff" stroke-width="1.2"/>';
+      }
+      it.pts.forEach(([x, y]) => { g += glyph(it, x, y, c, st, sel); });
+      return g + '</g>';
+    }
+    function viewBoxNow() {
+      const z = S.zoom, w = 600 / z, h = 400 / z, it = S.sel && byId(S.sel);
+      const [cx, cy] = it ? (it.pts[0] || [300, 215]) : [300, 200];
+      return { x: clamp(cx - w / 2, 0, 600 - w), y: clamp(cy - h / 2, 0, 400 - h), w, h };
+    }
+    function paintSheetSvg() {
+      const svg = $('[data-bp-svg]', appEl), b = viewBoxNow();
+      svg.setAttribute('viewBox', `${b.x.toFixed(1)} ${b.y.toFixed(1)} ${b.w.toFixed(1)} ${b.h.toFixed(1)}`);
+      svg.innerHTML = '<rect x="0" y="0" width="600" height="400" fill="#fbf8f1"/>' +
+        '<path d="M40 20H580V380H40Z" class="w"/><path d="M40 210H580M40 260H580M300 20V210M200 260V380M380 260V380" class="w2"/><rect x="500" y="350" width="76" height="26" class="w2"/>' +
+        S.items.map(markerSvg).join('');
+      const vp = $('[data-mm-vp]', appEl);
+      vp.setAttribute('x', (b.x / 5).toFixed(1)); vp.setAttribute('y', (b.y / 5).toFixed(1));
+      vp.setAttribute('width', (b.w / 5).toFixed(1)); vp.setAttribute('height', (b.h / 5).toFixed(1));
+    }
+    function paintCards() {
+      const live = DEMO.sheets.find(s => s.live), open = S.items.filter(i => i.status !== 'approved' && i.status !== 'rejected').length;
+      const hasAttn = S.items.some(i => i.status === 'attention' || i.status === 'missing');
+      const list = DEMO.sheets.filter(s => {
+        const tags = s.live ? ['electrical'].concat(hasAttn ? ['attention'] : [], open ? [] : ['reviewed']) : s.tags;
+        if (S.sf !== 'all' && !tags.includes(S.sf)) return false;
+        const q = S.sq.trim().toLowerCase();
+        return !q || (s.code + ' ' + s.title).toLowerCase().includes(q);
+      });
+      $('[data-bp-cards]', appEl).innerHTML = list.map(s => {
+        const badges = s.live ? [open ? `${open} to review` : 'Reviewed'] : s.badges || [];
+        return `<li><button type="button" class="sheet-card${s.live ? ' is-live' : ''}" data-act="sheetcard" data-code="${s.code}" aria-current="${s.live ? 'true' : 'false'}">
+          <span class="sc-thumb" aria-hidden="true"><svg viewBox="0 0 60 40"><path d="M4 3h52v34H4zM4 20h52M30 3v17"/></svg></span>
+          <span class="sc-code">${esc(s.code)}</span><span class="sc-title">${esc(s.title)}</span>
+          <span class="sc-badges">${badges.map(b => `<i>${esc(b)}</i>`).join('')}</span></button></li>`;
+      }).join('') || '<li class="sc-none">No sheets match.</li>';
+      $$('[data-act="sf"]', appEl).forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === S.sf)));
+    }
+    function paintPanel() {
+      const n = S.items.length, ok = okItems().length;
+      const cnt = s => S.items.filter(i => i.status === s).length;
+      let h = `<div class="bp-prog"><p class="bp-prog-h">Review progress &mdash; <strong>${ok} of ${n}</strong> items approved</p>
+        <p class="bp-counts"><span>${pill('ready')} ${cnt('ready')}</span><span>${pill('approved')} ${cnt('approved')}</span><span>${pill('rejected')} ${cnt('rejected')}</span></p></div>`;
+      const it = S.sel && byId(S.sel);
+      if (!it) {
+        h += '<p class="bp-prompt">Select a symbol on the drawing to review its details, or press J to step through items.</p>' +
+          '<button class="mini primary" type="button" data-act="next" data-fk="bp-start">Start with the first item</button>';
+      } else {
+        const idx = S.items.indexOf(it);
+        const decided = it.status === 'approved' || it.status === 'rejected';
+        h += `<div class="bp-detail"><div class="bp-step"><span>${idx + 1} of ${n}</span>
+          <span><button type="button" class="mini" data-act="prev" data-fk="bp-prev" aria-label="Previous item">Prev</button><button type="button" class="mini" data-act="next" data-fk="bp-next" aria-label="Next item">Next</button></span></div>
+          <h4>${esc(it.name)}</h4><p>${pill(it.status)}</p>`;
+        if (decided) {
+          h += `<div class="bp-decide"><button type="button" class="mini" data-act="reopen" data-fk="bp-reopen">Undo decision</button></div>`;
+          if (it.status === 'rejected') {
+            const sel = DEMO.rejectReasons.map(r => `<option${r === it.reason ? ' selected' : ''}>${esc(r)}</option>`).join('');
+            h += `<label class="bp-field">Reason<select data-act="reason" data-fk="bp-reason">${sel}</select></label>`;
           }
-        });
-      });
-      // The lines.
-      $$('.demo-line', linesUl).forEach(li => {
-        const i = +li.dataset.i, d = decisions[i];
-        li.classList.toggle('is-yes', d === 'yes');
-        li.classList.toggle('is-no', d === 'no');
-        li.classList.toggle('is-focus', focusIdx === i);
-        $('.demo-line-state svg use', li).setAttribute('href', '#' + ICO[d]);
-        $('.demo-line-state span', li).textContent = LAB[d];
-        $$('button', li).forEach(b => b.setAttribute('aria-pressed', String(d === b.dataset.d)));
-      });
-      const ok = sample.lines.filter((l, i) => decisions[i] === 'yes');
-      $('[data-tally-lines]', demo).textContent = ok.length;
-      $('[data-tally-devices]', demo).textContent = (sample.baseDevices + ok.filter(l => l.unit === 'ea').reduce((s, l) => s + l.qty, 0)).toLocaleString('en-US');
+        } else {
+          const blocked = it.status === 'missing';
+          h += `<div class="bp-decide"><button type="button" class="mini primary" data-act="accept" data-fk="bp-accept"${blocked ? ' disabled' : ''}>Accept</button>
+            <button type="button" class="mini" data-act="reject" data-fk="bp-reject">Reject</button>
+            <button type="button" class="mini" data-act="change" data-fk="bp-change" aria-expanded="${S.changing}">Change</button></div>`;
+          if (blocked) h += '<p class="bp-hint">Add the scale first. Nothing counts until it is measured and you approve it.</p>';
+          if (S.changing) {
+            const sel = DEMO.classes.map(c => `<option${c === it.cls ? ' selected' : ''}>${esc(c)}</option>`).join('');
+            h += `<div class="bp-change"><label class="bp-field">Classification<select data-fk="bp-cls" data-cls>${sel}</select></label><button type="button" class="mini primary" data-act="applychange" data-fk="bp-apply">Apply</button></div>`;
+          }
+        }
+        h += `<dl class="bp-fields"><div><dt>Quantity</dt><dd>${esc(qtyText(it))}</dd></div><div><dt>Classification</dt><dd>${esc(it.cls)}</dd></div>
+          <div><dt>Location</dt><dd>Sheet ${esc(it.sheet)}</dd></div>
+          <div><dt>Source evidence</dt><dd><button type="button" class="link" data-act="evidence" data-fk="bp-ev">${esc(it.evidence)}</button></dd></div></dl>`;
+        if (it.flag && (it.status === 'attention' || it.status === 'missing')) h += `<p class="bp-warn"><span aria-hidden="true"></span>${esc(it.flag)}</p>`;
+        h += `<p class="bp-ai"><span>BidMate note</span>${esc(it.note)}</p>`;
+        if (it.status === 'missing') h += '<button type="button" class="mini primary" data-act="fixscale" data-fk="bp-fix">Add the scale from the title block</button>';
+        h += '</div>';
+      }
+      $('[data-bp-panel]', appEl).innerHTML = h;
+    }
+    function paintStatus() {
+      const c = s => S.items.filter(i => i.status === s).length;
+      const remaining = S.items.filter(i => i.status !== 'approved' && i.status !== 'rejected').length;
+      const units = okItems().filter(i => i.unit === 'ea').reduce((s, i) => s + i.qty, 0);
+      const ft = okItems().filter(i => i.unit === 'ft').reduce((s, i) => s + i.qty, 0);
+      $('[data-bp-status]', appEl).innerHTML =
+        `<span>Approved <strong>${c('approved')}</strong></span><span>Remaining <strong>${remaining}</strong></span><span>Needs attention <strong>${c('attention')}</strong></span>` +
+        `<span>Missing information <strong>${c('missing')}</strong></span><span>Approved units <strong>${units.toLocaleString('en-US')} ea${ft ? ' + ' + ft.toLocaleString('en-US') + ' ft' : ''}</strong></span>`;
+    }
+    function paintBlueprint() {
+      keepFocus(() => { paintCards(); paintSheetSvg(); paintPanel(); paintStatus(); });
+      $('[data-bp-note]', appEl).textContent = S.note;
+      $$('[data-act="tool"]', appEl).forEach(b => b.setAttribute('aria-pressed', String(S.tool === b.dataset.t)));
     }
 
-    /* State 4: the number, and the handoff to a call. */
-    const totalEl = $('[data-total]', demo);
-    $('[data-generate]', demo).addEventListener('click', () => {
-      const ok = sample.lines.filter((l, i) => decisions[i] === 'yes');
-      const out = sample.lines.length - ok.length;
-      const total = sample.baseTotal + ok.reduce((s, l) => s + l.cost, 0);
-      const devices = sample.baseDevices + ok.filter(l => l.unit === 'ea').reduce((s, l) => s + l.qty, 0);
-      const fixtures = sample.baseFixtures + ok.filter(l => l.kind === 'fx').reduce((s, l) => s + l.qty, 0);
-      $('[data-result-project]', demo).textContent = project;
-      $('[data-r-devices]', demo).textContent = devices.toLocaleString('en-US');
-      $('[data-r-fixtures]', demo).textContent = fixtures.toLocaleString('en-US');
-      $('[data-r-flagged]', demo).textContent = sample.flagged + out;
-      $('[data-result-note]', demo).textContent =
-        (out ? `${out} line${out === 1 ? '' : 's'} you didn't approve ${out === 1 ? 'is' : 'are'} not in this total. ` : 'Every line you saw is approved. ') +
-        'Sample run on example data. Numbers are illustrative.';
-      go('result');
-      track('demo_bid_generated', { sample: sample.id, approved: ok.length });
-      if (reduced) { totalEl.textContent = money(total); return; }
-      const t0 = performance.now(), dur = 900;
-      const step = t => {
-        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-        totalEl.textContent = money(total * e);
-        if (k < 1) requestAnimationFrame(step); else totalEl.textContent = money(total);
-      };
-      requestAnimationFrame(step);
-    });
-    $('[data-again]', demo).addEventListener('click', () => go('upload'));
+    /* ================= Takeoff spreadsheet ================= */
+    function renderSheet() {
+      const needs = S.items.filter(i => i.status !== 'approved' && i.status !== 'rejected').length;
+      const hrs = okItems().reduce((s, i) => s + i.hours, 0), q = S.ssq.trim().toLowerCase();
+      const rows = S.items.filter(i => (S.ssf === 'all' || i.status === S.ssf) && (!q || i.name.toLowerCase().includes(q)));
+      const tabs = [['all', 'All statuses'], ['ready', 'Ready'], ['attention', 'Attention'], ['missing', 'Missing'], ['approved', 'Approved']]
+        .map(([k, l]) => `<button type="button" data-act="ssf" data-f="${k}" data-fk="ssf-${k}" aria-pressed="${k === S.ssf}">${l}</button>`).join('');
+      const body = rows.map(i => `<tr>
+        <td data-l="Status">${pill(i.status)}</td><td data-l="Item"><strong>${esc(i.name)}</strong></td><td data-l="System">${esc(i.cls)}</td>
+        <td data-l="Quantity">${esc(qtyText(i))}</td><td data-l="Approved quantity">${i.status === 'approved' ? esc(qtyText(i)) : '&mdash;'}</td>
+        <td data-l="Sheet">${esc(i.sheet)}</td><td data-l="Material" class="col-mat">${i.material ? money(i.material) : '&mdash;'}</td></tr>`).join('')
+        || '<tr><td colspan="7" class="ss-none">No items match.</td></tr>';
+      keepFocus(() => {
+        view('sheet').innerHTML =
+          `<h3 class="app-h" tabindex="-1">Takeoff spreadsheet</h3>
+          <div class="ss-card"><p class="ss-lab">Estimated total direct cost</p><p class="ss-num">${money(direct())}</p>
+            <p class="ss-sub">${S.items.length} items &middot; ${hrs} labor hrs &middot; ${needs} need review &middot; material and labor only</p></div>
+          <div class="ss-bar"><label class="sr" for="ss-q">Search items</label><input id="ss-q" type="search" data-act="ssq" data-fk="ss-q" placeholder="Search items" value="${esc(S.ssq)}" autocomplete="off">
+            <div class="bp-tabs" role="group" aria-label="Filter by status">${tabs}</div>
+            <button type="button" class="mini" data-act="cols" data-fk="ss-cols" aria-pressed="${S.cols}">Columns</button></div>
+          <div class="ss-wrap${S.cols ? '' : ' no-mat'}"><table class="ss"><thead><tr><th>Status</th><th>Item</th><th>System</th><th>Quantity</th><th>Approved quantity</th><th>Sheet</th><th class="col-mat">Material</th></tr></thead><tbody>${body}</tbody></table></div>
+          <div class="app-next"><p>Every approved count rolls up here, priced.</p><button class="btn" type="button" data-act="goto" data-view="estimate">See the bid &rarr;</button></div>`;
+      });
+      paintChrome();
+    }
 
-    // One-sheet email box. Off until LEAD_MAGNET.enabled is true (it needs a real PDF behind it).
-    const lead = $('[data-lead]', demo);
-    if (lead && LEAD_MAGNET.enabled) {
-      lead.hidden = false;
-      lead.addEventListener('submit', async e => {
-        e.preventDefault();
-        const email = lead.elements.email.value.trim(), msg = $('[data-lead-msg]', lead);
+    /* ================= Estimate summary + the handoff ================= */
+    function renderEstimate() {
+      const dyn = [];
+      S.items.forEach(i => {
+        if (i.status === 'approved') { if (!cost(i)) dyn.push({ tag: 'NO PRICE', title: `${i.name}, approved`, reason: 'It is counted but not classified yet, so it carries no price and is not in this number.' }); }
+        else if (i.status === 'rejected') dyn.push({ tag: 'REJECTED', title: i.name, reason: `Rejected: ${i.reason || DEMO.rejectReasons[0]}. Not in the count.` });
+        else dyn.push({ tag: 'NOT APPROVED', title: i.name, reason: 'Waiting on your review. Nothing counts until you approve it, so it is not in this number.' });
+      });
+      DEMO.plan.groups.forEach(g => g.rows.forEach(r => {
+        const p = S.plan[r.id];
+        if (p && (p.dismissed || p.choice)) dyn.push({ tag: 'LEFT OUT', title: `${r.code} ${r.title}`, reason: p.dismissed ? 'You dismissed this line on the project plan, so it is not priced.' : `You set this work to "${DEMO.plan.choices[p.choice]}", so it is not priced.` });
+      }));
+      const asm = DEMO.estimate.assumed, np = dyn.length;
+      const lineText = `${asm.length} lines are assumed; every one is listed below. ` +
+        (np ? `${np} ${np === 1 ? 'line carries' : 'lines carry'} no price and ${np === 1 ? 'is' : 'are'} not in this number.` : 'Every counted line is priced.');
+      const li = (tag, t, r, cls) => `<li><span class="tag ${cls}">${tag}</span><div><strong>${esc(t)}</strong><p>${esc(r)}</p></div></li>`;
+      const lead = LEAD_MAGNET.enabled
+        ? `<form class="demo-lead" data-lead novalidate><p>Not ready? Grab the one-sheet: 12 things estimators miss.</p>
+           <div class="demo-lead-row"><label class="sr" for="lead-email">Email</label><input id="lead-email" type="email" name="email" placeholder="you@company.com" autocomplete="email"><button class="mini primary" type="submit">Send it</button></div>
+           <p class="demo-lead-msg" data-lead-msg role="status"></p></form>` : '';
+      view('estimate').innerHTML =
+        `<div class="est-head"><p class="est-tag">Rough order of magnitude &middot; Electrical</p>
+          <a class="btn btn-ghost btn-small" href="#demo" data-cta="demo-download">Download estimate</a></div>
+        <h3 class="app-h" tabindex="-1">Estimate summary</h3>
+        <p class="est-proj">${esc(S.project.name)} &middot; ${S.project.sheets} electrical sheets</p>
+        <p class="est-bid">${money(bidNumber())}<span class="est-sample">Sample</span></p>
+        <p class="est-lines">${lineText}</p>
+        <section class="est-scope"><h4>Scope</h4><ul>${dyn.map(d => li(d.tag, d.title, d.reason, 'is-np')).join('')}${asm.map(a => li('ASSUMED', a.title, a.reason, '')).join('')}</ul></section>
+        <p class="demo-note">Sample estimate on example data. Numbers are illustrative.</p>
+        <div class="demo-handoff"><h4>That's the sample. Now run it on a job you've actually bid.</h4>
+          <p>Book a demo and we'll walk you through a live bid of your choice. Your drawings, your numbers, line by line.</p>
+          <a class="btn" href="#demo" data-cta="demo-result">Book a demo call &rarr;</a></div>
+        ${lead}
+        <button class="mini quiet demo-again" type="button" data-act="again">Run another sample</button>`;
+      paintChrome();
+      track('demo_bid_reached', { approved: okItems().length });
+    }
+
+    /* ================= Chat: scripted, never a live model ================= */
+    function chatContext() {
+      const it = S.sel && byId(S.sel);
+      if (S.view === 'blueprint') return it ? `Blueprint takeoff · ${it.name} selected` : 'Blueprint takeoff · No item selected';
+      if (S.view === 'sheet') return 'Spreadsheet · ' + (it ? `${it.name} selected` : 'All items');
+      if (S.view === 'plan') return 'This project · Project plan';
+      return 'This project · Estimate summary';
+    }
+    function buildChat() {
+      const chips = DEMO.chat.chips.map((c, i) => `<button type="button" class="chip-q" data-act="chip" data-i="${i}">${esc(c)}</button>`).join('');
+      $('[data-chat]', appEl).innerHTML =
+        `<div class="chat-head"><h4 id="chat-title">${esc(DEMO.chat.title)}</h4><button type="button" class="chat-x" data-act="chatclose" aria-label="Close chat">&times;</button></div>
+        <p class="chat-ctx" data-chat-ctx></p>
+        <ul class="chat-msgs" data-chat-msgs aria-live="polite"></ul>
+        <div class="chat-chips" role="group" aria-label="Suggested questions">${chips}</div>
+        <form class="chat-form" data-chat-form><label class="sr" for="chat-in">Ask a question</label><input id="chat-in" type="text" placeholder="Ask a question" autocomplete="off" maxlength="200"><button class="mini primary" type="submit">Send</button></form>`;
+    }
+    function paintChat() {
+      const box = $('[data-chat]', appEl);
+      box.hidden = !S.chatOpen;
+      $('[data-chat-btn]', appEl).setAttribute('aria-expanded', String(S.chatOpen));
+      const list = $('[data-chat-msgs]', appEl);
+      list.innerHTML = S.chat.map(m => `<li class="msg ${m.who}">${m.html}</li>`).join('');
+      list.scrollTop = list.scrollHeight;
+      $('[data-chat-ctx]', appEl).textContent = chatContext();
+    }
+    function chatAnswer(i) {
+      const it = S.sel && byId(S.sel);
+      if (i === 0) return it
+        ? (it.flag && (it.status === 'attention' || it.status === 'missing') ? it.flag : `Nothing is flagged on ${it.name.toLowerCase()}. It is waiting for your review, and nothing counts until you approve it.`)
+        : 'Select a symbol on the drawing and I will tell you what was found and what needs your decision.';
+      if (i === 1) return it ? `${it.evidence}. Use the source evidence link on the item to see every spot on the sheet.` : 'Every count links back to the sheet it came from. Select an item to see where.';
+      return DEMO.chat.excluded;
+    }
+    function say(who, html) { S.chat.push({ who, html }); paintChat(); }
+    function openChat(on) {
+      S.chatOpen = on;
+      if (on && !S.chat.length) S.chat.push({ who: 'bm', html: 'Ask me about this project. I answer from what is on the drawings and in the documents.' });
+      paintChat();
+      if (on) { track('demo_chat_opened'); setTimeout(() => { const i = $('#chat-in', appEl); if (i) i.focus({ preventScroll: true }); }, 30); }
+      else { const b = $('[data-chat-btn]', appEl); if (b) b.focus({ preventScroll: true }); }
+    }
+    function ask(text, chip) {
+      say('you', esc(text));
+      track('demo_chat_question', { chip: chip != null });
+      setTimeout(() => {
+        if (chip != null) say('bm', esc(chatAnswer(chip)));
+        else say('bm', esc(DEMO.chat.nudge) + ' <a class="btn btn-small" href="#demo" data-cta="chat">Book a demo call</a>');
+      }, reduced ? 0 : 450);
+    }
+
+    /* ================= Actions ================= */
+    function select(id) { S.sel = id; S.changing = false; S.ping = 0; S.note = ''; paintBlueprint(); paintChrome(); }
+    function step(d) {
+      const n = S.items.length, i = S.sel ? S.items.findIndex(x => x.id === S.sel) : (d > 0 ? -1 : 0);
+      select(S.items[(i + d + n) % n].id);
+    }
+    function decide(kind) {
+      const it = S.sel && byId(S.sel);
+      if (!it) return;
+      if (kind === 'accept') { it.status = 'approved'; track('demo_item_accepted', { item: it.id }); }
+      if (kind === 'reject') { it.status = 'rejected'; it.reason = it.id === 'px' ? 'Not a device' : DEMO.rejectReasons[0]; track('demo_item_rejected', { item: it.id }); }
+      if (kind === 'reopen') { it.status = it.base; it.reason = null; }
+      S.changing = false;
+      commit(); paintBlueprint(); paintChrome();
+    }
+    function undoRedo(d) {
+      const p = S.hp + d;
+      if (p < 0 || p > S.hist.length - 1) return;
+      S.hp = p; restore(S.hist[p]);
+      if (S.view === 'blueprint') paintBlueprint(); else if (S.view === 'sheet') renderSheet(); else if (S.view === 'estimate') renderEstimate();
+      paintChrome();
+    }
+    function zoom(z) { S.zoom = clamp(z, 1, 3); paintSheetSvg(); }
+    const TOOL_NOTES = { hand: 'Pan tool. In the full tool you drag the sheet to move around.', measure: 'Measure tool. In the full tool you click two points to measure a run.', search: 'Zoom search. In the full tool you drag a box to zoom to it.' };
+
+    appEl.addEventListener('click', e => {
+      const t = e.target.closest('[data-act]');
+      if (!t || !appEl.contains(t)) return;
+      const a = t.dataset.act, id = t.dataset.id;
+      if (a === 'goto') setView(t.dataset.view);
+      else if (a === 'back') show('entry');
+      else if (a === 'undo') undoRedo(-1);
+      else if (a === 'redo') undoRedo(1);
+      else if (a === 'help') { S.hint = !S.hint; paintChrome(); }
+      else if (a === 'finish') setView('sheet');
+      else if (a === 'chat') openChat(!S.chatOpen);
+      else if (a === 'chatclose') openChat(false);
+      else if (a === 'chip') { const i = +t.dataset.i; ask(DEMO.chat.chips[i], i); }
+      else if (a === 'select') select(id);
+      else if (a === 'next') step(1);
+      else if (a === 'prev') step(-1);
+      else if (a === 'accept' || a === 'reject' || a === 'reopen') decide(a);
+      else if (a === 'change') { S.changing = !S.changing; paintBlueprint(); }
+      else if (a === 'applychange') {
+        const it = byId(S.sel), v = $('[data-cls]', appEl);
+        if (it && v) { it.cls = v.value; S.changing = false; commit(); paintBlueprint(); paintChrome(); }
+      } else if (a === 'fixscale') {
+        const it = byId(S.sel);
+        if (it) { it.qty = it.fixQty; it.status = 'ready'; it.base = 'ready'; S.note = 'Scale added. The run is measured at 1,240 ft and is ready for your review.'; commit(); paintBlueprint(); paintChrome(); }
+      } else if (a === 'evidence') {
+        S.ping = 1; S.note = ''; paintSheetSvg();
+        setTimeout(() => { S.ping = 0; if (S.view === 'blueprint') paintSheetSvg(); }, 1800);
+      } else if (a === 'sf') { S.sf = t.dataset.f; paintCards(); }
+      else if (a === 'sheetcard') {
+        S.note = DEMO.sheets.find(s => s.code === t.dataset.code).live ? '' : 'Sample only. The full tool opens every sheet on the set.';
+        $('[data-bp-note]', appEl).textContent = S.note;
+      } else if (a === 'tool') { S.tool = S.tool === t.dataset.t ? null : t.dataset.t; S.note = S.tool ? TOOL_NOTES[S.tool] : ''; paintBlueprint(); }
+      else if (a === 'zoomin') zoom(S.zoom + .5);
+      else if (a === 'zoomout') zoom(S.zoom - .5);
+      else if (a === 'fit') zoom(1);
+      else if (a === 'pcorrect') { S.plan[id].corr = !S.plan[id].corr; renderPlan(); }
+      else if (a === 'pdismiss') { S.plan[id].dismissed = true; renderPlan(); }
+      else if (a === 'preopen') { S.plan[id].dismissed = false; renderPlan(); }
+      else if (a === 'psource') { S.plan[id].src = !S.plan[id].src; renderPlan(); }
+      else if (a === 'ssf') { S.ssf = t.dataset.f; renderSheet(); }
+      else if (a === 'cols') { S.cols = !S.cols; renderSheet(); }
+      else if (a === 'again') show('entry');
+    });
+    appEl.addEventListener('change', e => {
+      const t = e.target;
+      if (t.dataset.act === 'choice') { S.plan[t.dataset.id].choice = +t.value; renderPlan(); }
+      else if (t.dataset.act === 'reason') { const it = byId(S.sel); if (it) { it.reason = t.value; commit(); paintChrome(); } }
+    });
+    appEl.addEventListener('input', e => {
+      const t = e.target;
+      if (t.dataset.act === 'ssearch') { S.sq = t.value; paintCards(); }
+      else if (t.dataset.act === 'ssq') { S.ssq = t.value; renderSheet(); }
+    });
+    appEl.addEventListener('keydown', e => {
+      const t = e.target;
+      if ((e.key === 'Enter' || e.key === ' ') && t.dataset && t.dataset.act === 'select') { e.preventDefault(); select(t.dataset.id); }
+      if (e.key === 'Escape' && S.chatOpen) { e.preventDefault(); openChat(false); }
+    });
+    appEl.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (e.target.matches('[data-chat-form]')) {
+        const inp = $('#chat-in', appEl), v = inp.value.trim();
+        if (!v) return;
+        inp.value = '';
+        ask(v, null);
+      } else if (e.target.matches('[data-lead]')) {
+        const form = e.target, email = form.elements.email.value.trim(), msg = $('[data-lead-msg]', form);
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Add a work email so we know where to send it.'; return; }
-        const endpoint = ($('[data-form]') || {}).dataset && $('[data-form]').dataset.endpoint;
+        const endpoint = $('[data-form]') && $('[data-form]').dataset.endpoint;
         try {
           if (endpoint) {
             const fd = new FormData();
@@ -889,11 +1316,21 @@
             if (!res.ok) throw new Error('send failed');
           }
           msg.textContent = 'Thanks. It is on its way.';
-          lead.elements.email.value = '';
+          form.elements.email.value = '';
           track('leadmagnet_submitted');
         } catch (_) { msg.textContent = "That didn't send. Try again in a moment."; }
-      });
-    }
+      }
+    });
+    // J and K step through items, like the real tool. Arrow keys do the same inside the viewer or the review panel.
+    document.addEventListener('keydown', e => {
+      if (S.view !== 'blueprint' || appEl.hidden || e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target;
+      if (t && t.matches && t.matches('input, select, textarea')) return;
+      const r = demo.getBoundingClientRect(), visible = r.top < innerHeight * .8 && r.bottom > innerHeight * .2;
+      const k = e.key.toLowerCase();
+      if ((k === 'j' || k === 'k') && visible) { e.preventDefault(); step(k === 'j' ? 1 : -1); }
+      else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && t.closest && t.closest('.bp-viewer, .bp-panel')) { e.preventDefault(); step(e.key === 'ArrowRight' ? 1 : -1); }
+    });
   }
 
   /* ---------- Demo form: posts to Formspree when data-endpoint is set ---------- */
@@ -1005,13 +1442,16 @@
     document.head.appendChild(sc);
   }
   // Every "Book a demo" button opens the calendar straight away, on this page.
-  $$('a[href="#demo"].btn').forEach(a => a.addEventListener('click', e => {
+  // Delegated, so buttons the demo draws later (Download estimate, the chat nudge) work too.
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href="#demo"].btn');
+    if (!a) return;
     const cal = form.dataset.calendly;
     if (!cal) return;
     e.preventDefault();
     track('cta_calendly_click', { where: a.dataset.cta || 'page' });
     openCalendly(cal);
-  }));
+  });
   addEventListener('message', e => {
     if (e.origin !== 'https://calendly.com' || !e.data || e.data.event !== 'calendly.event_scheduled') return;
     closeCal();

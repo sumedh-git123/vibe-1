@@ -186,26 +186,25 @@
         </div>
       </section>
 
-      <!-- INTERACTIVE DEMO: a scripted sample run. Nothing is uploaded; every run gives the same sample result. -->
+      <!-- INTERACTIVE DEMO: a simplified, scripted copy of the real platform. Nothing is uploaded; every run shows the same sample. -->
       <section class="section try" id="try" data-node>
         <div class="wrap">
           <p class="eyebrow" data-reveal>Try it</p>
-          <h2 class="display" data-reveal="mask">Run a plan set.<br>Approve a few lines. Get a number.</h2>
-          <p class="lede" data-reveal>A short sample run. It happens in your browser, and nothing is uploaded.</p>
+          <h2 class="display" data-reveal="mask">See how BidMate<br>builds the takeoff.</h2>
+          <p class="lede" data-reveal>A simplified copy of the real tool. Use our sample project or name your own. It all happens in your browser.</p>
 
           <div class="demo" data-demo data-reveal>
-            <ol class="demo-steps" aria-label="Progress">
-              <li data-step="upload" class="is-on">Upload</li>
-              <li data-step="process">Read</li>
-              <li data-step="review">Review</li>
-              <li data-step="result">Bid</li>
-            </ol>
 
-            <!-- State 1: upload -->
-            <div class="demo-state" data-state="upload">
+            <!-- Entry -->
+            <div class="demo-state" data-state="entry">
               <div class="demo-up">
                 <div>
-                  <h3 class="demo-h" tabindex="-1">Upload your plan set</h3>
+                  <h3 class="demo-h" tabindex="-1">Try the sample project</h3>
+                  <p class="demo-or">Pick one to open it.</p>
+                  <div class="demo-samples" data-samples></div>
+                </div>
+                <div>
+                  <h3 class="demo-h demo-h-sub">Or upload your plan set</h3>
                   <label class="demo-drop" data-drop>
                     <input type="file" data-file accept=".pdf,.dwg,.png,.jpg,.jpeg,.tif,.tiff">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -217,79 +216,55 @@
                     <input type="text" data-demo-name maxlength="60" placeholder="e.g. Elm Street tenant fit-out" autocomplete="off">
                   </label>
                   <button class="btn" type="button" data-run-file disabled>Run it</button>
-                  <p class="demo-note">Your file stays in your browser and isn't read here. This demo always runs a sample takeoff. The full run happens live with your estimator on the call.</p>
-                </div>
-
-                <div>
-                  <p class="demo-or">Or try a sample project</p>
-                  <div class="demo-samples" data-samples></div>
+                  <p class="demo-note">Your file stays in your browser for this demo. The full run happens live with your estimator on the call.</p>
                 </div>
               </div>
             </div>
 
-            <!-- State 2: processing -->
+            <!-- Reading the documents (the black box) -->
             <div class="demo-state" data-state="process" hidden>
-              <h3 class="demo-h" tabindex="-1">Reading the set</h3>
+              <h3 class="demo-h" tabindex="-1">Reading the documents</h3>
               <div class="demo-bar" aria-hidden="true"><span data-bar></span></div>
               <ul class="demo-status" data-status aria-live="polite"></ul>
               <button class="mini quiet" type="button" data-skip>Skip</button>
             </div>
 
-            <!-- State 3: a glimpse of the work -->
-            <div class="demo-state" data-state="review" hidden>
-              <div class="demo-review-head">
-                <div>
-                  <h3 class="demo-h" tabindex="-1" data-project>Sample project</h3>
-                  <p class="demo-sub" data-sheet-label>Sample run</p>
+            <!-- The app: Project plan, Blueprint takeoff, Takeoff spreadsheet, Estimate summary -->
+            <div class="app" data-state="app" hidden>
+              <aside class="app-side" aria-label="Project">
+                <div class="app-brand"><svg class="app-burst" aria-hidden="true"><use href="#i-burst"/></svg><div><strong>BidMate</strong><span data-firm></span></div></div>
+                <div class="app-proj">
+                  <h3 data-proj-name></h3>
+                  <p data-proj-client></p>
+                  <p class="app-meta"><span class="due" data-proj-due></span><span data-proj-sheets></span></p>
+                  <div class="app-prog"><div class="app-prog-bar" aria-hidden="true"><span data-prog-bar></span></div><p data-prog-text></p></div>
                 </div>
-                <p class="demo-hint">Accept or decline each line. Nothing counts until you approve it.</p>
+                <nav class="app-nav" aria-label="Project sections" data-nav></nav>
+              </aside>
+
+              <div class="app-main">
+                <div class="app-top">
+                  <button type="button" class="app-back" data-act="back">&larr; Projects</button>
+                  <span class="app-title" data-top-title></span>
+                  <span class="pill s-ready" data-top-chip>Ready to review</span>
+                  <span class="app-saved">Saved just now</span>
+                  <span class="app-top-r">
+                    <button type="button" class="tool" data-act="undo" data-undo aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+                    <button type="button" class="tool" data-act="redo" data-redo aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+                    <button type="button" class="tool" data-act="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></button>
+                    <button type="button" class="btn btn-small" data-act="finish" data-finish hidden>Finish review</button>
+                    <button type="button" class="tool chat-btn" data-act="chat" data-chat-btn aria-expanded="false" aria-label="Ask about this project" title="Ask about this project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></button>
+                  </span>
+                </div>
+                <p class="app-hint" data-hint hidden>Select a symbol on the drawing. J steps to the next item and K to the previous one. Accept or Reject decides it.</p>
+                <div class="app-views">
+                  <div class="app-view" data-pane="plan" hidden></div>
+                  <div class="app-view" data-pane="blueprint" hidden></div>
+                  <div class="app-view" data-pane="sheet" hidden></div>
+                  <div class="app-view" data-pane="estimate" hidden></div>
+                </div>
+                <aside class="chat" data-chat role="dialog" aria-labelledby="chat-title" hidden></aside>
               </div>
-              <div class="demo-review">
-                <div class="demo-sheet" aria-hidden="true">
-                  <!-- FOUNDER: drop a real sheet image here (an <image> inside this svg) once you have one. -->
-                  <svg viewBox="0 0 600 400" data-demo-sheet></svg>
-                </div>
-                <div>
-                  <ul class="demo-lines" data-demo-lines aria-label="Takeoff lines to review"></ul>
-                  <div class="demo-tally">
-                    <p><span data-tally-lines>0</span> of <span data-tally-total>4</span> lines approved</p>
-                    <p><span data-tally-devices>0</span> devices counted</p>
-                  </div>
-                  <button class="btn" type="button" data-generate>Generate bid total</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- State 4: the number, and the handoff to a call -->
-            <div class="demo-state" data-state="result" hidden>
-              <p class="demo-sub" data-result-project>Sample project</p>
-              <h3 class="demo-h" tabindex="-1">Estimated electrical bid</h3>
-              <p class="demo-total" data-total>$0</p>
-              <dl class="demo-rows">
-                <div><dt>Devices counted</dt><dd data-r-devices>0</dd></div>
-                <div><dt>Fixtures counted</dt><dd data-r-fixtures>0</dd></div>
-                <div><dt>Items flagged for review</dt><dd data-r-flagged>0</dd></div>
-              </dl>
-              <p class="demo-note" data-result-note>Sample run on example data. Numbers are illustrative.</p>
-
-              <div class="demo-handoff">
-                <h4>That's the sample. Now run it on a job you've actually bid.</h4>
-                <p>Book a demo and we'll walk you through a live bid of your choice. Your drawings, your numbers, line by line.</p>
-                <a class="btn" href="#demo" data-cta="demo-result">Book a demo call &rarr;</a>
-              </div>
-
-              <!-- FOUNDER: the one-sheet is off until you have the PDF. Set LEAD_MAGNET.enabled to true in main.js to show this. -->
-              <form class="demo-lead" data-lead hidden novalidate>
-                <p data-lead-title>Not ready? Grab the one-sheet: 12 electrical symbols estimators miss most.</p>
-                <div class="demo-lead-row">
-                  <label class="sr" for="lead-email">Email</label>
-                  <input id="lead-email" type="email" name="email" placeholder="you@company.com" autocomplete="email">
-                  <button class="mini primary" type="submit">Send it</button>
-                </div>
-                <p class="demo-lead-msg" data-lead-msg role="status"></p>
-              </form>
-
-              <button class="mini quiet demo-again" type="button" data-again>Run another sample</button>
             </div>
           </div>
         </div>
