@@ -1106,3 +1106,21 @@ button.nav-i:hover { background: rgba(29,91,216,.08); }
   .bpx-detail { border-left: 0; border-top: 1px solid var(--b-line1); }
   .bpx-legend { display: none; }
 }
+
+/* ===== Details gate (before the takeoff opens) ===== */
+.demo-gate { display: grid; place-items: center; min-height: 440px; }
+.gate-card { width: min(520px, 100%); }
+.gate-ok { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 4px 12px 4px 8px; border-radius: 99px; background: rgba(30,154,104,.14); color: #14724B; font: 600 13px var(--f-body); }
+.gate-ok svg { width: 16px; height: 16px; color: #1E9A68; }
+.gate-sub { margin: 0 0 20px; color: var(--paper-dim); font-size: 16px; }
+.gate-form { display: grid; gap: 14px; }
+.gate-form label { display: block; font: 600 14px var(--f-body); }
+.gate-form input { display: block; width: 100%; margin-top: 6px; box-sizing: border-box; }
+.gate-form input { padding: 13px 14px; border-radius: 10px; border: 1px solid rgba(29,70,140,.25); background: #fff; font: 400 16px var(--f-body); color: var(--paper); }
+.gate-form input:focus { outline: none; border-color: var(--copper); box-shadow: 0 0 0 3px rgba(29,91,216,.2); }
+.gate-req { color: #D4462F; }
+.gate-opt { font-weight: 400; color: var(--paper-dim); }
+.gate-err { margin: 0; color: #B03520; font-size: 14px; font-weight: 600; }
+.gate-err[hidden] { display: none; }
+.gate-form .btn { justify-content: center; }
+.gate-fine { margin: 0; font-size: 12.5px; color: var(--paper-dim); }

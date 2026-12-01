@@ -45,7 +45,7 @@
     <nav class="nav-links" aria-label="Main">
       <a href="#roi">What you're losing</a>
       <a href="#how">How it works</a>
-      <a href="#try">Try it</a>
+      <a href="#try">Take a tour</a>
       <a href="#features">What you get</a>
       <a href="#faq">Questions</a>
     </nav>
@@ -73,7 +73,7 @@
             <p class="band-sub">BidMate reads your drawing set and builds the electrical takeoff. You check every line against the drawing and approve it.</p>
             <div class="cta-row">
               <a class="btn" href="#demo">Book a demo</a>
-              <a class="btn btn-ghost" href="#try">Try it now</a>
+              <a class="btn btn-ghost" href="#try">Take a tour</a>
             </div>
             <ul class="hero-proof">
               <li><svg><use href="#i-approved"/></svg>Every count linked to its sheet</li>
@@ -189,9 +189,9 @@
       <!-- INTERACTIVE DEMO: a simplified, scripted copy of the real platform. Nothing is uploaded; every run shows the same sample. -->
       <section class="section try" id="try" data-node>
         <div class="wrap">
-          <p class="eyebrow" data-reveal>Try it</p>
+          <p class="eyebrow" data-reveal>Take a tour</p>
           <h2 class="display" data-reveal="mask">See how BidMate<br>builds the takeoff.</h2>
-          <p class="lede" data-reveal>A simplified copy of the real tool. Use our sample project or name your own. It all happens in your browser.</p>
+          <p class="lede" data-reveal>Take a two-minute tour of the real tool. Pick a sample project or name your own, and see how BidMate builds the takeoff. It all happens in your browser.</p>
 
           <div class="demo" data-demo data-reveal>
 
@@ -227,6 +227,23 @@
               <div class="demo-bar" aria-hidden="true"><span data-bar></span></div>
               <ul class="demo-status" data-status aria-live="polite"></ul>
               <button class="mini quiet" type="button" data-skip>Skip</button>
+            </div>
+
+            <!-- Details gate: shown once, after the documents are read, before the takeoff opens -->
+            <div class="demo-state demo-gate" data-state="gate" hidden>
+              <div class="gate-card">
+                <p class="gate-ok" aria-hidden="true"><svg viewBox="0 0 20 20"><use href="#i-approved"/></svg> Your takeoff is ready</p>
+                <h3 class="demo-h" tabindex="-1">Enter your details to continue the tour.</h3>
+                <p class="gate-sub">Type your first name and email to open the takeoff.</p>
+                <form class="gate-form" data-gate novalidate>
+                  <label>First name <span class="gate-req" aria-hidden="true">*</span><input name="first" type="text" autocomplete="given-name" required placeholder="Your first name"></label>
+                  <label>Work email <span class="gate-req" aria-hidden="true">*</span><input name="email" type="email" autocomplete="email" required placeholder="you@company.com"></label>
+                  <label>Phone number <span class="gate-opt">(optional)</span><input name="phone" type="tel" autocomplete="tel" placeholder="(555) 555-0123"></label>
+                  <p class="gate-err" data-gate-err role="alert" hidden></p>
+                  <button class="btn" type="submit">Open the takeoff</button>
+                  <p class="gate-fine">We only use this to follow up about BidMate.</p>
+                </form>
+              </div>
             </div>
 
             <!-- The app: Project plan, Blueprint takeoff, Takeoff spreadsheet, Estimate summary -->
