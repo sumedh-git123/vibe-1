@@ -43,6 +43,7 @@
       <span class="wm" aria-hidden="true">B<span class="wm-i">&#305;<svg class="wm-burst"><use href="#i-burst"/></svg></span>dMate</span>
     </a>
     <nav class="nav-links" aria-label="Main">
+      <a href="#roi">What you're losing</a>
       <a href="#how">How it works</a>
       <a href="#try">Try it</a>
       <a href="#features">What you get</a>
@@ -107,31 +108,47 @@
               <p>Pricey seats and yearly contracts for tools only one person in the office knows how to use.</p>
             </article>
           </div>
+        </div>
+      </section>
 
-          <div class="bidday" data-bidday data-reveal>
-            <div class="bd-head">
-              <div>
-                <p class="bd-kicker">Try it · bid day, two ways</p>
-                <p class="bd-job">Example job: <strong>$1.2M electrical bid</strong> at a 6% margin, <strong>$72,000</strong> of profit on paper.</p>
-              </div>
-              <div class="bd-switch" role="group" aria-label="How the takeoff was done">
-                <button type="button" data-mode="hand" aria-pressed="true">Counted by hand</button>
-                <button type="button" data-mode="bm" aria-pressed="false">With BidMate</button>
-                <span class="bd-thumb" aria-hidden="true"></span>
+      <!-- ROI CALCULATOR -->
+      <section class="section roi" id="roi" data-node>
+        <div class="wrap">
+          <p class="eyebrow" data-reveal>What you're losing</p>
+          <h2 class="display" data-reveal="mask">Every set you don't bid<br>is a job you can't win.</h2>
+          <p class="lede" data-reveal>Four rough numbers. Nothing sensitive. See what the sets you can't get to are worth.</p>
+
+          <div class="roi-card" data-roi data-reveal>
+            <div class="roi-inputs" data-roi-fields></div>
+
+            <div class="roi-out">
+              <p class="roi-label" id="roi-label">Revenue you're leaving on the table each year</p>
+              <p class="roi-hero" data-roi-hero aria-labelledby="roi-label" aria-live="polite">$0</p>
+              <ul class="roi-lines" aria-live="polite">
+                <li data-roi-jobs></li>
+                <li data-roi-profit></li>
+                <li data-roi-hours></li>
+              </ul>
+
+              <button class="roi-why-btn" type="button" data-roi-why aria-expanded="false" aria-controls="roi-why-panel">Why am I losing this much?</button>
+              <div class="roi-why" data-roi-panel id="roi-why-panel" inert aria-hidden="true">
+                <div class="roi-why-inner">
+                  <div class="roi-why-text" data-roi-why-text></div>
+                  <p class="roi-why-links">
+                    <!-- FOUNDER: swap this for your own blog post when you have one. -->
+                    <a data-roi-article href="https://www.simprogroup.com/blog/ai-for-electrical-estimating" target="_blank" rel="noopener">More on the real cost of bids you can't get to &rarr;</a>
+                  </p>
+                  <a class="btn" href="#demo" data-cta="roi">See it on your own drawings &rarr;</a>
+                </div>
               </div>
             </div>
-            <div class="bd-body">
-              <ul class="bd-items" data-bd-items aria-live="polite"></ul>
-              <div class="bd-meter">
-                <p class="bd-label">Profit left on this job</p>
-                <p class="bd-profit" data-bd-profit>$72,000</p>
-                <div class="bd-bar" aria-hidden="true"><span class="bd-fill" data-bd-fill></span></div>
-                <p class="bd-note" data-bd-note></p>
-                <button type="button" class="btn bd-all" data-bd-all hidden>Approve all</button>
-              </div>
-            </div>
-            <p class="bd-foot">Example numbers for illustration. Items and costs are typical of a mid-size commercial job.</p>
           </div>
+
+          <p class="roi-fine" data-reveal>Rough math on your inputs and typical margins. Not a quote. The demo uses your real drawings. Nothing you enter here leaves your browser.</p>
+          <details class="roi-assume" data-reveal>
+            <summary>See the assumptions</summary>
+            <ul data-roi-assumptions></ul>
+          </details>
         </div>
       </section>
 
@@ -169,49 +186,110 @@
         </div>
       </section>
 
-      <!-- INTERACTIVE REVIEW -->
+      <!-- INTERACTIVE DEMO: a scripted sample run. Nothing is uploaded; every run gives the same sample result. -->
       <section class="section try" id="try" data-node>
         <div class="wrap">
-          <p class="eyebrow" data-reveal>Try the review</p>
-          <h2 class="display" data-reveal="mask">Approve a few lines. Watch the total.</h2>
-          <p class="lede" data-reveal>A small sample takeoff. Select a line to see where it came from on the sheet.</p>
+          <p class="eyebrow" data-reveal>Try it</p>
+          <h2 class="display" data-reveal="mask">Run a plan set.<br>Approve a few lines. Get a number.</h2>
+          <p class="lede" data-reveal>A short sample run. It happens in your browser, and nothing is uploaded.</p>
 
-          <div class="bench" data-bench data-reveal>
-            <div class="bench-bar">
-              <span class="bench-sheet" data-sheet-label>Sample set · First floor electrical</span>
-              <div class="layers" role="group" aria-label="Layers shown on the drawing">
-                <span class="layers-label">Show</span>
-                <label class="toggle"><input type="checkbox" data-layer="ready" checked><span><svg><use href="#i-ready"/></svg>Ready</span></label>
-                <label class="toggle"><input type="checkbox" data-layer="missing" checked><span><svg><use href="#i-missing"/></svg>Missing</span></label>
-                <label class="toggle"><input type="checkbox" data-layer="approved" checked><span><svg><use href="#i-approved"/></svg>Approved</span></label>
+          <div class="demo" data-demo data-reveal>
+            <ol class="demo-steps" aria-label="Progress">
+              <li data-step="upload" class="is-on">Upload</li>
+              <li data-step="process">Read</li>
+              <li data-step="review">Review</li>
+              <li data-step="result">Bid</li>
+            </ol>
+
+            <!-- State 1: upload -->
+            <div class="demo-state" data-state="upload">
+              <div class="demo-up">
+                <div>
+                  <h3 class="demo-h" tabindex="-1">Upload your plan set</h3>
+                  <label class="demo-drop" data-drop>
+                    <input type="file" data-file accept=".pdf,.dwg,.png,.jpg,.jpeg,.tif,.tiff">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="demo-drop-main">Drag a file here, or choose one</span>
+                    <span class="demo-drop-sub" data-file-name>PDF, DWG or images</span>
+                  </label>
+                  <label class="demo-field">
+                    <span>Project name</span>
+                    <input type="text" data-demo-name maxlength="60" placeholder="e.g. Elm Street tenant fit-out" autocomplete="off">
+                  </label>
+                  <button class="btn" type="button" data-run-file disabled>Run it</button>
+                  <p class="demo-note">Your file stays in your browser and isn't read here. This demo always runs a sample takeoff. The full run happens live with your estimator on the call.</p>
+                </div>
+
+                <div>
+                  <p class="demo-or">Or try a sample project</p>
+                  <div class="demo-samples" data-samples></div>
+                </div>
               </div>
             </div>
 
-            <div class="bench-body">
-              <div class="sheet" aria-hidden="true">
-                <svg class="sheet-svg" data-sheet viewBox="0 0 600 400"></svg>
-                <p class="sheet-note" data-layer-note>Hidden from the drawing. Still in the count.</p>
-              </div>
+            <!-- State 2: processing -->
+            <div class="demo-state" data-state="process" hidden>
+              <h3 class="demo-h" tabindex="-1">Reading the set</h3>
+              <div class="demo-bar" aria-hidden="true"><span data-bar></span></div>
+              <ul class="demo-status" data-status aria-live="polite"></ul>
+              <button class="mini quiet" type="button" data-skip>Skip</button>
+            </div>
 
-              <div class="lines">
-                <ul class="line-list" data-lines aria-label="Takeoff lines"></ul>
-                <div class="warning" data-warning hidden aria-live="polite"></div>
+            <!-- State 3: a glimpse of the work -->
+            <div class="demo-state" data-state="review" hidden>
+              <div class="demo-review-head">
+                <div>
+                  <h3 class="demo-h" tabindex="-1" data-project>Sample project</h3>
+                  <p class="demo-sub" data-sheet-label>Sample run</p>
+                </div>
+                <p class="demo-hint">Accept or decline each line. Nothing counts until you approve it.</p>
+              </div>
+              <div class="demo-review">
+                <div class="demo-sheet" aria-hidden="true">
+                  <!-- FOUNDER: drop a real sheet image here (an <image> inside this svg) once you have one. -->
+                  <svg viewBox="0 0 600 400" data-demo-sheet></svg>
+                </div>
+                <div>
+                  <ul class="demo-lines" data-demo-lines aria-label="Takeoff lines to review"></ul>
+                  <div class="demo-tally">
+                    <p><span data-tally-lines>0</span> of <span data-tally-total>4</span> lines approved</p>
+                    <p><span data-tally-devices>0</span> devices counted</p>
+                  </div>
+                  <button class="btn" type="button" data-generate>Generate bid total</button>
+                </div>
               </div>
             </div>
 
-            <div class="bench-foot">
-              <div class="tally">
-                <p class="tally-label">Approved lines</p>
-                <p class="tally-num"><span data-count-approved>1</span><span class="of"> of <span data-count-total>6</span></span></p>
+            <!-- State 4: the number, and the handoff to a call -->
+            <div class="demo-state" data-state="result" hidden>
+              <p class="demo-sub" data-result-project>Sample project</p>
+              <h3 class="demo-h" tabindex="-1">Estimated electrical bid</h3>
+              <p class="demo-total" data-total>$0</p>
+              <dl class="demo-rows">
+                <div><dt>Devices counted</dt><dd data-r-devices>0</dd></div>
+                <div><dt>Fixtures counted</dt><dd data-r-fixtures>0</dd></div>
+                <div><dt>Items flagged for review</dt><dd data-r-flagged>0</dd></div>
+              </dl>
+              <p class="demo-note" data-result-note>Sample run on example data. Numbers are illustrative.</p>
+
+              <div class="demo-handoff">
+                <h4>That's the sample. Now run it on a job you've actually bid.</h4>
+                <p>Book a demo and we'll walk you through a live bid of your choice. Your drawings, your numbers, line by line.</p>
+                <a class="btn" href="#demo" data-cta="demo-result">Book a demo call &rarr;</a>
               </div>
-              <div class="tally">
-                <p class="tally-label">Approved devices</p>
-                <p class="tally-num" data-count-devices>9</p>
-              </div>
-              <div class="finish">
-                <p class="finish-state" data-finish-state></p>
-                <button class="btn" type="button" data-finish disabled>Finish takeoff</button>
-              </div>
+
+              <!-- FOUNDER: the one-sheet is off until you have the PDF. Set LEAD_MAGNET.enabled to true in main.js to show this. -->
+              <form class="demo-lead" data-lead hidden novalidate>
+                <p data-lead-title>Not ready? Grab the one-sheet: 12 electrical symbols estimators miss most.</p>
+                <div class="demo-lead-row">
+                  <label class="sr" for="lead-email">Email</label>
+                  <input id="lead-email" type="email" name="email" placeholder="you@company.com" autocomplete="email">
+                  <button class="mini primary" type="submit">Send it</button>
+                </div>
+                <p class="demo-lead-msg" data-lead-msg role="status"></p>
+              </form>
+
+              <button class="mini quiet demo-again" type="button" data-again>Run another sample</button>
             </div>
           </div>
         </div>

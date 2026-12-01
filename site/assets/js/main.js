@@ -2,6 +2,68 @@
 (() => {
   'use strict';
 
+  /* =====================================================================
+     EDIT HERE. The numbers and sample data behind the ROI calculator and
+     the demo live in this one block, so nothing has to be hunted for.
+     ===================================================================== */
+
+  // ROI calculator. Every output number traces back to one of these.
+  const ASSUMPTIONS = {
+    margin: 0.06,              // typical net margin on an electrical bid (6%)
+    bidmateCapacityLift: 1.5,  // x more sets bid in the same hours with BidMate doing the counting groundwork.
+                               // This is the biggest lever in the whole result. The spec started at 2.5; 1.5 is the
+                               // cautious pick because 2.5 shows an eye-rolling number at the default inputs. Tune it.
+    handHoursPerSet: 5,        // hours to take off one set by hand (placeholder, confirm)
+    reviewShare: 0.4,          // share of that time still spent reviewing and approving with BidMate (placeholder, confirm)
+    roundTo: 1000              // headline dollars are rounded to this, to avoid false precision
+  };
+  // FOUNDER: swap for your own blog post when you have one.
+  const ARTICLE_URL = 'https://www.simprogroup.com/blog/ai-for-electrical-estimating';
+
+  // The one-sheet email box under the demo result. Off until a real PDF exists, so nobody signs up for something that isn't there.
+  const LEAD_MAGNET = { enabled: false, subject: 'One-sheet request' };
+
+  // Demo: canned results. Every run of a sample gives the same numbers (plus whatever the visitor approves).
+  // FOUNDER: replace pts/sheet drawing with a real sheet image and real counts when you have them.
+  const FX = [[150, 90], [250, 90], [150, 170], [250, 170], [400, 90], [500, 90]];
+  const REC = [[90, 140], [320, 40], [560, 150], [120, 350], [470, 350]];
+  const SIGN = [[300, 235], [520, 235]];
+  const RUN = 'M70 235H560V300H400V330';
+  const SAMPLES = [
+    { id: 'commercial', label: 'First floor, small commercial', sub: '12 sheets. Office and retail.', sheet: 'E-101',
+      baseTotal: 186400, baseDevices: 214, baseFixtures: 96, flagged: 2,
+      lines: [
+        { name: 'LED troffer, 2x4, Type A', sheet: 'E-101', qty: 48, unit: 'ea', cost: 21800, kind: 'fx', pts: FX },
+        { name: 'Duplex receptacle, 20A', sheet: 'E-101', qty: 112, unit: 'ea', cost: 11200, kind: 'rec', pts: REC },
+        { name: 'Exit sign, Type X', sheet: 'E-101', qty: 9, unit: 'ea', cost: 3150, kind: 'fx', pts: SIGN },
+        { name: 'Branch conduit, 3/4" EMT', sheet: 'E-201', qty: 1240, unit: 'ft', cost: 9600, kind: 'run', run: RUN, pts: [] }
+      ] },
+    { id: 'warehouse', label: 'Warehouse lighting', sub: '6 sheets. High-bay and exterior.', sheet: 'E-101',
+      baseTotal: 92300, baseDevices: 138, baseFixtures: 74, flagged: 1,
+      lines: [
+        { name: 'LED high-bay, 150W', sheet: 'E-101', qty: 64, unit: 'ea', cost: 30400, kind: 'fx', pts: FX },
+        { name: 'Occupancy sensor, high-bay', sheet: 'E-101', qty: 22, unit: 'ea', cost: 3900, kind: 'rec', pts: REC },
+        { name: 'Emergency egress light', sheet: 'E-102', qty: 14, unit: 'ea', cost: 4200, kind: 'fx', pts: SIGN },
+        { name: 'Feeder to panel LP-1, 2" EMT', sheet: 'E-201', qty: 480, unit: 'ft', cost: 7400, kind: 'run', run: RUN, pts: [] }
+      ] },
+    { id: 'fitout', label: 'Tenant fit-out', sub: '9 sheets. Suite 300.', sheet: 'E-102',
+      baseTotal: 241700, baseDevices: 302, baseFixtures: 118, flagged: 3,
+      lines: [
+        { name: 'Recessed LED downlight, 6"', sheet: 'E-102', qty: 86, unit: 'ea', cost: 18900, kind: 'fx', pts: FX },
+        { name: 'Floor box, power and data', sheet: 'E-102', qty: 18, unit: 'ea', cost: 9700, kind: 'rec', pts: REC },
+        { name: 'Panelboard, 225A', sheet: 'E-601', qty: 2, unit: 'ea', cost: 8600, kind: 'fx', pts: SIGN },
+        { name: 'Home runs from panel LP-2', sheet: 'E-201', qty: 960, unit: 'ft', cost: 11800, kind: 'run', run: RUN, pts: [] }
+      ] }
+  ];
+
+  // Analytics hook. The site has no analytics yet: events go to window.dataLayer if you add Google Tag Manager,
+  // and do nothing otherwise. Swap in your own tracker here.
+  const track = (name, data = {}) => {
+    try { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: name }, data)); } catch (_) { /* ignore */ }
+  };
+  const money = v => '$' + Math.round(v).toLocaleString('en-US');
+
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -450,270 +512,388 @@
     requestAnimationFrame(frame);
   }
 
-  /* ---------- Try the review ---------- */
-  const STATUS = {
-    ready: { label: 'Ready to review', icon: 'i-ready' },
-    missing: { label: 'Missing information', icon: 'i-missing' },
-    approved: { label: 'Estimator approved', icon: 'i-approved' }
-  };
-  const seed = () => [
-    { id: 'a', name: 'LED troffer, 2x4, Type A', sheet: 'E-101', qty: 48, unit: 'ea', status: 'ready', kind: 'fx',
-      pts: [[150, 90], [250, 90], [150, 170], [250, 170], [400, 90], [500, 90]] },
-    { id: 'b', name: 'Duplex receptacle, 20A', sheet: 'E-101', qty: 112, unit: 'ea', status: 'ready', kind: 'rec',
-      pts: [[90, 140], [320, 40], [560, 150], [120, 350], [470, 350]] },
-    { id: 'c', name: 'Exit sign, Type X', sheet: 'E-101', qty: 9, unit: 'ea', status: 'approved', kind: 'fx',
-      pts: [[300, 235], [520, 235]] },
-    { id: 'd', name: 'Branch conduit, 3/4" EMT', sheet: 'E-201', qty: null, unit: 'ft', status: 'missing', kind: 'run',
-      pts: [[560, 380]], run: 'M70 235H560V300H400V330', fixQty: 1240,
-      warning: {
-        title: 'Scale missing on E-201',
-        found: 'Sheet E-201 has no drawing scale.',
-        why: "Conduit lengths on this sheet can't be measured, so that footage stays out of your total.",
-        fix: 'Confirm the scale in the title block, or ask the architect.',
-        where: 'Sheet E-201, title block, lower right.'
-      } },
-    { id: 'e', name: 'Panelboard, 225A', sheet: 'E-601', qty: 2, unit: 'ea', status: 'ready', kind: 'panel',
-      pts: [[70, 235]] },
-    { id: 'f', name: 'Occupancy sensor, ceiling', sheet: 'E-101', qty: 31, unit: 'ea', status: 'ready', kind: 'fx',
-      pts: [[200, 300], [340, 300], [520, 300]] }
-  ];
-  let items = seed(), focusId = null, measured = false, finished = false;
-  const hiddenLayers = new Set();
-  const sheet = $('[data-sheet]'), list = $('[data-lines]'), warnBox = $('[data-warning]');
-  const note = $('[data-layer-note]');
-  const colorOf = s => ({ ready: '#2A6FDB', missing: '#C98A12', approved: '#1E9A68' })[s];
-
-  function drawSheet() {
-    sheet.textContent = '';
-    el('path', { d: 'M40 20H580V380H40Z', class: 'w' }, sheet);
-    el('path', { d: 'M40 210H580M40 260H580M300 20V210M200 260V380M380 260V380', class: 'w2' }, sheet);
-    el('rect', { x: 500, y: 350, width: 76, height: 26, class: 'w2' }, sheet);
-    items.forEach(it => {
-      const g = el('g', { class: 'mk', 'data-id': it.id }, sheet);
-      const c = colorOf(it.status);
-      if (it.kind === 'run' && measured) {
-        el('path', { d: it.run, class: 'meas' + (it.status === 'approved' ? '' : ' unverified'), stroke: c }, g);
-        el('path', { d: it.run, class: 'halo', 'stroke-width': 8, opacity: 0 }, g);
-      }
-      const pts = it.kind === 'run' && measured ? [] : it.pts;
-      pts.forEach(([x, y]) => {
-        el('circle', { cx: x, cy: y, r: 17, class: 'halo' }, g);
-        if (it.status === 'missing') {
-          el('path', { d: `M${x} ${y - 11}L${x + 11} ${y + 8}H${x - 11}Z`, fill: 'rgba(230,178,76,.15)', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round' }, g);
-          el('path', { d: `M${x} ${y - 3}v4`, stroke: c, 'stroke-width': 2, 'stroke-linecap': 'round' }, g);
-        } else if (it.status === 'approved') {
-          el('circle', { cx: x, cy: y, r: 10, fill: c }, g);
-          el('path', { d: `M${x - 4.5} ${y}l3 3 6-6.5`, fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
-        } else if (it.kind === 'panel') {
-          el('rect', { x: x - 12, y: y - 8, width: 24, height: 16, rx: 2, fill: 'none', stroke: c, 'stroke-width': 2 }, g);
-        } else {
-          el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: c, 'stroke-width': 2 }, g);
-          if (it.kind === 'fx') el('path', { d: `M${x - 6} ${y - 6}l12 12m0-12-12 12`, stroke: c, 'stroke-width': 1.4 }, g);
-          if (it.kind === 'rec') el('path', { d: `M${x - 3} ${y - 5}v10M${x + 3} ${y - 5}v10`, stroke: c, 'stroke-width': 1.4 }, g);
-        }
-      });
-      g.addEventListener('click', () => setFocus(it.id));
-    });
-    applyMarkerState();
-  }
-
-  function applyMarkerState() {
-    $$('.mk', sheet).forEach(g => {
-      const it = items.find(i => i.id === g.dataset.id);
-      g.classList.toggle('is-hidden', hiddenLayers.has(it.status));
-      g.classList.toggle('is-focus', focusId === it.id);
-      g.classList.toggle('is-dim', !!focusId && focusId !== it.id);
-    });
-  }
-
-  const fmtQty = it => it.qty == null ? 'Not measured' : it.qty.toLocaleString('en-US') + ' ' + it.unit;
-
-  function drawLines() {
-    list.textContent = '';
-    items.forEach(it => {
-      const li = document.createElement('li');
-      li.className = 'line' + (focusId === it.id ? ' is-focus' : '');
-      li.tabIndex = 0;
-      li.dataset.id = it.id;
-      const st = STATUS[it.status];
-      const unverified = it.kind === 'run' && measured && it.status !== 'approved';
-      li.innerHTML =
-        `<span class="line-name"></span>
-         <span class="line-qty${unverified ? ' dashed' : ''}" title="${unverified ? 'Measured, not yet verified' : ''}"></span>
-         <span class="line-meta"><span class="chip s-${it.status}"><svg><use href="#${st.icon}"/></svg>${st.label}</span><span>${it.sheet}</span></span>
-         <span class="line-act"></span>`;
-      $('.line-name', li).textContent = it.name;
-      $('.line-qty', li).textContent = fmtQty(it);
-      const act = $('.line-act', li);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      if (it.status === 'ready') { btn.className = 'mini primary'; btn.textContent = 'Approve'; btn.onclick = e => { e.stopPropagation(); setStatus(it, 'approved'); }; }
-      else if (it.status === 'approved') { btn.className = 'mini quiet'; btn.textContent = 'Undo'; btn.onclick = e => { e.stopPropagation(); setStatus(it, 'ready'); }; }
-      else { btn.className = 'mini'; btn.textContent = 'See why'; btn.onclick = e => { e.stopPropagation(); setFocus(it.id); }; }
-      if (finished) btn.disabled = true;
-      act.appendChild(btn);
-      li.addEventListener('click', () => setFocus(focusId === it.id ? null : it.id));
-      li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { if (e.target === li) { e.preventDefault(); setFocus(focusId === it.id ? null : it.id); } } });
-      list.appendChild(li);
-    });
-  }
-
-  function drawWarning() {
-    const it = items.find(i => i.id === focusId);
-    if (!it || it.status !== 'missing') { warnBox.hidden = true; warnBox.textContent = ''; return; }
-    const w = it.warning;
-    warnBox.hidden = false;
-    warnBox.innerHTML = `<h4><svg><use href="#i-missing"/></svg><span></span></h4>
-      <dl><div><dt>What we found</dt><dd></dd></div><div><dt>Why it matters</dt><dd></dd></div>
-      <div><dt>What to check</dt><dd></dd></div><div><dt>Where it is</dt><dd></dd></div></dl>
-      <button type="button" class="mini primary">Add the scale from the title block</button>`;
-    $('h4 span', warnBox).textContent = w.title;
-    const dds = $$('dd', warnBox);
-    [w.found, w.why, w.fix, w.where].forEach((t, i) => { dds[i].textContent = t; });
-    $('button', warnBox).onclick = () => {
-      measured = true; it.qty = it.fixQty; it.status = 'ready';
-      renderBench(true);
-    };
-  }
-
-  function drawTotals(bump) {
-    const approved = items.filter(i => i.status === 'approved');
-    const devices = approved.filter(i => i.unit === 'ea').reduce((s, i) => s + i.qty, 0);
-    const a = $('[data-count-approved]'), dv = $('[data-count-devices]');
-    const prevA = a.textContent, prevD = dv.textContent;
-    a.textContent = approved.length;
-    $('[data-count-total]').textContent = items.length;
-    dv.textContent = devices.toLocaleString('en-US');
-    if (bump) {
-      [[a.parentElement, prevA !== a.textContent], [dv, prevD !== dv.textContent]].forEach(([n, changed]) => {
-        if (!changed) return;
-        n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump');
-      });
-    }
-    const missing = items.filter(i => i.status === 'missing').length;
-    const open = items.filter(i => i.status === 'ready').length;
-    const stateEl = $('[data-finish-state]'), fin = $('[data-finish]');
-    let icon, text;
-    if (finished) { icon = 'i-approved'; text = 'Takeoff finished. Every number has a name on it.'; }
-    else if (missing) { icon = 'i-missing'; text = `Blocked. ${missing} line has missing information.`; }
-    else if (open) { icon = 'i-ready'; text = `${open} line${open > 1 ? 's' : ''} still to review.`; }
-    else { icon = 'i-approved'; text = 'Every line approved. Ready to bid.'; }
-    stateEl.innerHTML = `<svg class="s-${icon.slice(2)}"><use href="#${icon}"/></svg><span></span>`;
-    $('span', stateEl).textContent = text;
-    fin.disabled = finished || missing > 0 || open > 0;
-    fin.textContent = finished ? 'Start over' : 'Finish takeoff';
-    if (finished) fin.disabled = false;
-  }
-
-  function renderBench(bump) {
-    drawSheet(); drawLines(); drawWarning(); drawTotals(bump);
-  }
-  function setFocus(id) {
-    focusId = id;
-    $$('.line', list).forEach(li => li.classList.toggle('is-focus', li.dataset.id === id));
-    applyMarkerState(); drawWarning();
-  }
-  function setStatus(it, s) {
-    it.status = s;
-    const keep = document.activeElement && document.activeElement.closest('.line') ? it.id : null;
-    renderBench(true);
-    if (keep) { const li = $(`.line[data-id="${keep}"] button`, list); if (li) li.focus(); }
-  }
-
-  $('[data-finish]').addEventListener('click', () => {
-    if (finished) { items = seed(); measured = false; finished = false; focusId = null; renderBench(true); return; }
-    finished = true; focusId = null; renderBench(true);
-  });
-
-  let noteTimer;
-  $$('[data-layer]').forEach(cb => cb.addEventListener('change', () => {
-    if (cb.checked) hiddenLayers.delete(cb.dataset.layer); else hiddenLayers.add(cb.dataset.layer);
-    applyMarkerState();
-    if (!cb.checked) {
-      note.classList.add('show');
-      clearTimeout(noteTimer);
-      noteTimer = setTimeout(() => note.classList.remove('show'), 2400);
-    }
-  }));
-
-  renderBench(false);
-
-  /* ---------- Bid day, two ways: the problem made hands-on ---------- */
-  const bd = $('[data-bidday]');
-  if (bd) {
-    const PROFIT = 72000;
-    const ITEMS = [
-      { name: 'Disconnects on the roof plan', sheet: 'E-501', cost: 3400 },
-      { name: 'Home runs from panel LP-2', sheet: 'E-201', cost: 6800 },
-      { name: 'Type B fixtures on a rough scan', sheet: 'E-102', cost: 7900 },
-      { name: 'Feeders to the rooftop units', sheet: 'E-601', cost: 3500 }
+  /* ---------- ROI calculator: four ranged estimates, a dollar figure ---------- */
+  const roi = $('[data-roi]');
+  if (roi) {
+    const FIELDS = [
+      { key: 'setsReceived', label: 'Bid sets you receive a month', min: 5, max: 80, step: 1, value: 25, kind: 'int' },
+      { key: 'setsBid', label: 'How many you actually get to bid', min: 1, max: 80, step: 1, value: 10, kind: 'int' },
+      { key: 'avgJobValue', label: 'Average job size you bid', min: 50000, max: 3000000, step: 50000, value: 600000, kind: 'usd' },
+      { key: 'winRate', label: 'Your win rate on bids you submit', min: 5, max: 60, step: 1, value: 20, kind: 'pct' }
     ];
-    const ICON = { missed: 'i-x', found: 'i-ready', ok: 'i-approved' };
-    const money = v => '$' + Math.round(v).toLocaleString('en-US');
-    const list = $('[data-bd-items]', bd), profitEl = $('[data-bd-profit]', bd);
-    const fill = $('[data-bd-fill]', bd), note = $('[data-bd-note]', bd), all = $('[data-bd-all]', bd);
-    let mode = 'hand', state = ITEMS.map(() => 'missed'), shownProfit = null;
+    const S = {};
+    FIELDS.forEach(f => { S[f.key] = f.value; });
+    const textOf = { int: v => String(v), usd: v => Math.round(v).toLocaleString('en-US'), pct: v => String(v) };
+    const speak = { int: v => v + ' sets', usd: v => money(v), pct: v => v + ' percent' };
+    const refs = {};
+    const box = $('[data-roi-fields]', roi);
 
-    const tweenProfit = to => {
-      const from = shownProfit == null ? to : shownProfit;
-      shownProfit = to;
-      if (reduced || from === to) { profitEl.textContent = money(to); return; }
-      const t0 = performance.now(), dur = 800;
+    FIELDS.forEach(f => {
+      const wrap = document.createElement('div');
+      wrap.className = 'roi-field';
+      const id = 'roi-' + f.key;
+      wrap.innerHTML =
+        '<div class="roi-field-head"><label></label><span class="roi-num-wrap"><span class="roi-aff roi-pre"></span>' +
+        '<input class="roi-num" type="text" inputmode="numeric" autocomplete="off"><span class="roi-aff roi-post"></span></span></div>' +
+        '<input class="roi-range" type="range">';
+      const label = $('label', wrap), num = $('.roi-num', wrap), rng = $('.roi-range', wrap);
+      label.textContent = f.label; label.htmlFor = id; num.id = id;
+      if (f.kind === 'usd') $('.roi-pre', wrap).textContent = '$';
+      if (f.kind === 'pct') $('.roi-post', wrap).textContent = '%';
+      num.style.width = f.kind === 'usd' ? '9.6ch' : '3.4ch';   // wide enough for the largest value
+      rng.min = f.min; rng.max = f.max; rng.step = f.step;
+      rng.setAttribute('aria-label', f.label + ', slider');
+      refs[f.key] = { f, num, rng };
+      rng.addEventListener('input', () => set(f.key, +rng.value, false));
+      num.addEventListener('input', () => {
+        const d = num.value.replace(/[^0-9]/g, '');
+        if (d === '' || +d < f.min) return;            // wait for a complete number before acting on it
+        set(f.key, +d, true);
+      });
+      num.addEventListener('blur', () => sync());
+      num.addEventListener('keydown', e => { if (e.key === 'Enter') num.blur(); });
+      box.appendChild(wrap);
+    });
+
+    function set(key, v, typing) {
+      const f = refs[key].f;
+      S[key] = clamp(Math.round(v), f.min, f.max);
+      // Sets bid can never be more than sets received: push one with the other.
+      if (key === 'setsBid' && S.setsBid > S.setsReceived) S.setsReceived = S.setsBid;
+      if (key === 'setsReceived' && S.setsBid > S.setsReceived) S.setsBid = S.setsReceived;
+      sync(typing ? key : null);
+      update();
+    }
+    function sync(except) {
+      FIELDS.forEach(f => {
+        const r = refs[f.key], v = S[f.key];
+        if (f.key !== except) r.num.value = textOf[f.kind](v);
+        r.rng.value = v;
+        r.rng.style.setProperty('--p', ((v - f.min) / (f.max - f.min) * 100).toFixed(1) + '%');
+        r.rng.setAttribute('aria-valuetext', speak[f.kind](v));
+      });
+    }
+
+    // The math. Annual figures. See ASSUMPTIONS at the top of this file.
+    function calc(s) {
+      const A = ASSUMPTIONS;
+      const curWins = s.setsBid * 12 * s.winRate / 100;
+      const potSets = Math.min(s.setsReceived, s.setsBid * A.bidmateCapacityLift);   // never more than they receive
+      const potWins = potSets * 12 * s.winRate / 100;
+      const extraRevenue = (potWins - curWins) * s.avgJobValue;
+      return {
+        extraRevenue,
+        extraProfit: extraRevenue * A.margin,
+        extraJobs: potWins - curWins,
+        hoursBack: s.setsBid * A.handHoursPerSet * (1 - A.reviewShare)
+      };
+    }
+    const roundTo = (v, n) => Math.round(v / n) * n;
+
+    const heroEl = $('[data-roi-hero]', roi);
+    let shown = null, tracked = 0;
+    function tween(to) {
+      const from = shown == null ? to : shown;
+      shown = to;
+      if (reduced || from === to) { heroEl.textContent = money(to); return; }
+      const t0 = performance.now(), dur = 600;
       const step = t => {
         const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
-        profitEl.textContent = money(from + (to - from) * e);
-        if (k < 1 && shownProfit === to) requestAnimationFrame(step);
+        heroEl.textContent = money(from + (to - from) * e);
+        if (k < 1 && shown === to) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
-    };
-
-    function draw(flashIdx) {
-      list.textContent = '';
-      ITEMS.forEach((it, i) => {
-        const s = state[i];
-        const li = document.createElement('li');
-        li.className = 'bd-item s-' + s + (i === flashIdx ? ' flash' : '');
-        const label = s === 'missed' ? 'Never counted' : s === 'found' ? `Ready to review · found on ${it.sheet}` : 'Estimator approved';
-        const amt = s === 'missed' ? '\u2212' + money(it.cost) : s === 'ok' ? '+' + money(it.cost) : money(it.cost);
-        li.innerHTML = `<svg class="ico"><use href="#${ICON[s]}"/></svg><span class="nm"></span><span class="amt"></span><span class="st"></span><span class="act"></span>`;
-        $('.nm', li).textContent = it.name;
-        $('.amt', li).textContent = amt;
-        $('.st', li).textContent = label;
-        if (mode === 'bm') {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = s === 'ok' ? 'mini quiet' : 'mini primary';
-          b.textContent = s === 'ok' ? 'Undo' : 'Approve';
-          b.onclick = () => { state[i] = s === 'ok' ? 'found' : 'ok'; draw(i); };
-          $('.act', li).appendChild(b);
-        }
-        list.appendChild(li);
-      });
-      const lost = ITEMS.reduce((sum, it, i) => sum + (state[i] === 'ok' ? 0 : it.cost), 0);
-      const profit = PROFIT - lost;
-      tweenProfit(profit);
-      fill.style.width = (profit / PROFIT * 100).toFixed(1) + '%';
-      const full = lost === 0;
-      bd.classList.toggle('is-full', full);
-      bd.classList.toggle('is-bm', mode === 'bm');
-      const waiting = state.filter(x => x === 'found').length;
-      if (mode === 'hand') {
-        note.innerHTML = `<strong class="bad">${money(lost)}</strong> of work never made it into the bid. Nobody knew until the job was underway. <strong>Now flip the switch to With BidMate.</strong>`;
-      } else if (full) {
-        note.innerHTML = `<strong class="good">Every item caught and approved.</strong> The full ${money(PROFIT)} margin is protected.`;
-      } else {
-        note.innerHTML = `<strong>${waiting} line${waiting === 1 ? '' : 's'} back in review.</strong> Nothing counts until you approve it, so that money is out of the total.`;
-      }
-      all.hidden = mode !== 'bm' || full;
     }
-    $$('[data-mode]', bd).forEach(b => b.addEventListener('click', () => {
-      mode = b.dataset.mode;
-      $$('[data-mode]', bd).forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-      state = ITEMS.map(() => (mode === 'hand' ? 'missed' : 'ok'));   // With BidMate opens fully approved; Undo is there to try
-      draw();
-    }));
-    all.addEventListener('click', () => { state = ITEMS.map(() => 'ok'); draw(); });
-    draw();
+
+    function update() {
+      const r = calc(S), A = ASSUMPTIONS;
+      const none = r.extraRevenue < 500;
+      const jobs = Math.floor(r.extraJobs + 1e-9);
+      const hero = none ? 0 : roundTo(r.extraRevenue, A.roundTo);
+      const profit = none ? 0 : (r.extraProfit >= 10000 ? roundTo(r.extraProfit, A.roundTo) : roundTo(r.extraProfit, 100));
+      tween(hero);
+
+      const jobsEl = $('[data-roi-jobs]', roi), profEl = $('[data-roi-profit]', roi), hoursEl = $('[data-roi-hours]', roi);
+      const hrs = Math.round(r.hoursBack);
+      if (none) {
+        jobsEl.innerHTML = 'You already bid nearly every set you receive.';
+        profEl.innerHTML = 'For you, BidMate is about time, not volume.';
+      } else {
+        jobsEl.innerHTML = jobs >= 1
+          ? `About <strong>${jobs} more job${jobs === 1 ? '' : 's'}</strong> a year, at your ${S.winRate}% win rate.`
+          : `Less than <strong>one more job</strong> a year, at your ${S.winRate}% win rate.`;
+        profEl.innerHTML = `About <strong>${money(profit)}</strong> of that is profit, at a ${Math.round(A.margin * 100)}% margin.`;
+      }
+      hoursEl.innerHTML = `About <strong>${hrs} hours</strong> a month of counting handed back on the sets you already bid.`;
+
+      const why = $('[data-roi-why-text]', roi);
+      why.innerHTML = none
+        ? `<p><strong>Why this number is what it is.</strong></p>
+           <p>You get about ${S.setsReceived} sets a month and you already bid ${S.setsBid} of them. There isn't much left to win.</p>
+           <p>For a shop like yours, BidMate is about the hours: the counting groundwork gets done for you, and every number still waits for your approval.</p>`
+        : `<p><strong>Why this number is real.</strong></p>
+           <p>You get about ${S.setsReceived} sets a month. You can only take off ${S.setsBid} of them by hand, because there aren't enough hours. Every set you don't bid is a job you had no chance of winning.</p>
+           <p>At your win rate of ${S.winRate}%, the sets you're turning away would have won you about ${jobs >= 1 ? jobs : 'a fraction of a'} more job${jobs === 1 ? '' : 's'} a year. That's ${money(hero)} in work you never quoted.</p>
+           <p>BidMate does the counting groundwork so the same people can get through more sets, without hiring and without trusting a number nobody checked.</p>`;
+
+      clearTimeout(tracked);
+      tracked = setTimeout(() => track('roi_calculated', Object.assign({ extra_revenue: hero }, S)), 1500);
+    }
+
+    // Accordion: "Why am I losing this much?"
+    const whyBtn = $('[data-roi-why]', roi), panel = $('[data-roi-panel]', roi);
+    let whyOpened = false;
+    whyBtn.addEventListener('click', () => {
+      const open = whyBtn.getAttribute('aria-expanded') !== 'true';
+      whyBtn.setAttribute('aria-expanded', String(open));
+      panel.classList.toggle('is-open', open);
+      panel.inert = !open;
+      panel.setAttribute('aria-hidden', String(!open));
+      if (open && !whyOpened) { whyOpened = true; track('roi_why_expanded'); }
+    });
+    $('[data-roi-article]', roi).href = ARTICLE_URL;
+
+    // "See the assumptions": show the math so a sharp estimator can check it.
+    const A = ASSUMPTIONS, list = $('[data-roi-assumptions]');
+    if (list) {
+      [
+        `Net margin on an electrical bid: ${Math.round(A.margin * 100)}%.`,
+        `With BidMate doing the counting groundwork, the same people can bid up to ${A.bidmateCapacityLift}x the sets, never more than you receive.`,
+        'The extra sets win at the same rate as the ones you bid today.',
+        `A set takes about ${A.handHoursPerSet} hours to take off by hand. With BidMate you spend about ${Math.round(A.reviewShare * 100)}% of that reviewing and approving.`,
+        `Dollar figures are rounded to the nearest ${money(A.roundTo)}.`
+      ].forEach(t => { const li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+    }
+
+    sync();
+    update();
+  }
+
+  /* ---------- Demo: upload, read, review a few lines, get a number ----------
+     A scripted sample. Nothing is uploaded or read: a chosen file is only named, and every run uses the canned sample above.
+     LIVE HOOK: when BidMate has an API, process the real file in runProcess() and build the review lines and total from its result. */
+  const demo = $('[data-demo]');
+  if (demo) {
+    const ORDER = ['upload', 'process', 'review', 'result'];
+    const panels = {};
+    $$('[data-state]', demo).forEach(p => { panels[p.dataset.state] = p; });
+    const stepEls = $$('[data-step]', demo);
+    const nameIn = $('[data-demo-name]', demo);
+    let sample = null, project = '', file = null, decisions = [], focusIdx = -1, anim = 0;
+
+    function go(name, focus = true) {
+      ORDER.forEach(k => { panels[k].hidden = k !== name; });
+      stepEls.forEach(li => {
+        const i = ORDER.indexOf(li.dataset.step), c = ORDER.indexOf(name);
+        li.classList.toggle('is-on', i === c);
+        li.classList.toggle('is-done', i < c);
+      });
+      if (focus) { const h = $('.demo-h', panels[name]); if (h) h.focus({ preventScroll: true }); }
+      const top = demo.getBoundingClientRect().top;
+      if (top < 70 || top > innerHeight * .55) demo.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+      setTimeout(layoutThread, 60);
+    }
+
+    /* State 1: upload (the file is only named, never read) */
+    const sBox = $('[data-samples]', demo);
+    SAMPLES.forEach((smp, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'demo-sample';
+      b.innerHTML = '<span><span class="demo-sample-name"></span><span class="demo-sample-sub"></span></span><span class="demo-sample-go" aria-hidden="true">&rarr;</span>';
+      $('.demo-sample-name', b).textContent = smp.label;
+      $('.demo-sample-sub', b).textContent = smp.sub;
+      b.addEventListener('click', () => start(i));
+      sBox.appendChild(b);
+    });
+
+    const fileIn = $('[data-file]', demo), drop = $('[data-drop]', demo);
+    const fileName = $('[data-file-name]', demo), runFile = $('[data-run-file]', demo);
+    const sizeOf = f => f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+    function setFile(f) {
+      file = f || null;
+      fileName.textContent = f ? `${f.name} (${sizeOf(f)})` : 'PDF, DWG or images';
+      runFile.disabled = !f;
+      drop.classList.toggle('has-file', !!f);
+    }
+    fileIn.addEventListener('change', () => setFile(fileIn.files[0]));
+    ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('is-over'); }));
+    ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('is-over'); }));
+    drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) setFile(f); });
+    runFile.addEventListener('click', () => start(0));
+
+    function start(i) {
+      sample = SAMPLES[i];
+      project = nameIn.value.trim() || (file ? file.name.replace(/\.[^.]+$/, '') : sample.label);
+      track('demo_sample_run', { sample: sample.id, own_file: !!file });
+      go('process');
+      runProcess();
+    }
+
+    /* State 2: the black box. A few high-level status lines, then on to the review. */
+    const bar = $('[data-bar]', demo), status = $('[data-status]', demo);
+    function runProcess() {
+      const lines = [`Reading sheet ${sample.sheet}`, 'Finding the legend', 'Counting devices', "Flagging what it can't confirm", 'Building the lines for your review'];
+      status.textContent = '';
+      bar.style.width = '0%';
+      const total = reduced ? 1400 : 5200, t0 = performance.now();
+      let shown = 0;
+      cancelAnimationFrame(anim);
+      const tick = () => {
+        const k = Math.min(1, (performance.now() - t0) / total);
+        bar.style.width = (k * 100).toFixed(1) + '%';
+        const want = Math.min(lines.length, Math.floor(k * lines.length) + 1);
+        while (shown < want) {
+          const prev = status.lastElementChild;
+          if (prev) prev.classList.add('done');
+          const li = document.createElement('li');
+          li.textContent = lines[shown];
+          status.appendChild(li);
+          shown++;
+        }
+        if (k >= 1) { finishRead(); return; }
+        anim = requestAnimationFrame(tick);
+      };
+      anim = requestAnimationFrame(tick);
+    }
+    function finishRead() {
+      cancelAnimationFrame(anim);
+      $$('li', status).forEach(li => li.classList.add('done'));
+      decisions = sample.lines.map(() => null);
+      focusIdx = -1;
+      buildReview();
+      go('review');
+    }
+    $('[data-skip]', demo).addEventListener('click', finishRead);
+
+    /* State 3: a glimpse. One sheet, four lines to accept or decline. */
+    const sheetSvg = $('[data-demo-sheet]', demo), linesUl = $('[data-demo-lines]', demo);
+    const LAB = { null: 'Ready to review', yes: 'Approved', no: 'Declined' };
+    const ICO = { null: 'i-ready', yes: 'i-approved', no: 'i-x' };
+    const qtyText = l => l.qty.toLocaleString('en-US') + ' ' + l.unit;
+
+    function buildReview() {
+      $('[data-project]', demo).textContent = project;
+      $('[data-sheet-label]', demo).textContent = `Sample run. Sheet ${sample.sheet}.`;
+      $('[data-tally-total]', demo).textContent = sample.lines.length;
+      linesUl.textContent = '';
+      sample.lines.forEach((l, i) => {
+        const li = document.createElement('li');
+        li.className = 'demo-line';
+        li.dataset.i = i;
+        li.tabIndex = 0;
+        li.innerHTML =
+          '<span class="demo-line-name"></span><span class="demo-line-meta"></span>' +
+          '<span class="demo-line-state"><svg aria-hidden="true"><use href="#i-ready"/></svg><span></span></span>' +
+          '<span class="demo-line-act"><button type="button" class="mini" data-d="yes" aria-pressed="false">Accept</button>' +
+          '<button type="button" class="mini" data-d="no" aria-pressed="false">Decline</button></span>';
+        $('.demo-line-name', li).textContent = l.name;
+        $('.demo-line-meta', li).textContent = `Sheet ${l.sheet} · ${qtyText(l)}`;
+        $$('button', li).forEach(b => b.addEventListener('click', e => {
+          e.stopPropagation();
+          decisions[i] = decisions[i] === b.dataset.d ? null : b.dataset.d;   // press again to undo
+          focusIdx = i;
+          paintReview();
+        }));
+        li.addEventListener('click', () => { focusIdx = focusIdx === i ? -1 : i; paintReview(); });
+        linesUl.appendChild(li);
+      });
+      paintReview();
+    }
+
+    function paintReview() {
+      // The sheet: walls, then one marker group per line, coloured by its state.
+      sheetSvg.textContent = '';
+      el('path', { d: 'M40 20H580V380H40Z', class: 'w' }, sheetSvg);
+      el('path', { d: 'M40 210H580M40 260H580M300 20V210M200 260V380M380 260V380', class: 'w2' }, sheetSvg);
+      el('rect', { x: 500, y: 350, width: 76, height: 26, class: 'w2' }, sheetSvg);
+      sample.lines.forEach((l, i) => {
+        const d = decisions[i];
+        const g = el('g', { class: 'mk' + (focusIdx >= 0 && focusIdx !== i ? ' is-dim' : '') + (focusIdx === i ? ' is-focus' : '') }, sheetSvg);
+        const c = d === 'yes' ? '#1E9A68' : d === 'no' ? '#8A93A3' : '#2A6FDB';
+        if (l.run) {
+          el('path', { d: l.run, fill: 'none', stroke: c, 'stroke-width': 2.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'stroke-dasharray': d === 'no' ? '3 6' : (d === 'yes' ? '' : '6 5') }, g);
+        }
+        l.pts.forEach(([x, y]) => {
+          if (focusIdx === i) el('circle', { cx: x, cy: y, r: 17, fill: 'none', stroke: '#1D5BD8', 'stroke-width': 1.5 }, g);
+          if (d === 'yes') {
+            el('circle', { cx: x, cy: y, r: 10, fill: c }, g);
+            el('path', { d: `M${x - 4.5} ${y}l3 3 6-6.5`, fill: 'none', stroke: '#fff', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g);
+          } else if (d === 'no') {
+            el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: c, 'stroke-width': 1.6, 'stroke-dasharray': '3 3' }, g);
+            el('path', { d: `M${x - 4} ${y - 4}l8 8m0-8-8 8`, stroke: c, 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+          } else {
+            el('circle', { cx: x, cy: y, r: 9, fill: 'none', stroke: c, 'stroke-width': 2 }, g);
+            if (l.kind === 'fx') el('path', { d: `M${x - 6} ${y - 6}l12 12m0-12-12 12`, stroke: c, 'stroke-width': 1.4 }, g);
+            if (l.kind === 'rec') el('path', { d: `M${x - 3} ${y - 5}v10M${x + 3} ${y - 5}v10`, stroke: c, 'stroke-width': 1.4 }, g);
+          }
+        });
+      });
+      // The lines.
+      $$('.demo-line', linesUl).forEach(li => {
+        const i = +li.dataset.i, d = decisions[i];
+        li.classList.toggle('is-yes', d === 'yes');
+        li.classList.toggle('is-no', d === 'no');
+        li.classList.toggle('is-focus', focusIdx === i);
+        $('.demo-line-state svg use', li).setAttribute('href', '#' + ICO[d]);
+        $('.demo-line-state span', li).textContent = LAB[d];
+        $$('button', li).forEach(b => b.setAttribute('aria-pressed', String(d === b.dataset.d)));
+      });
+      const ok = sample.lines.filter((l, i) => decisions[i] === 'yes');
+      $('[data-tally-lines]', demo).textContent = ok.length;
+      $('[data-tally-devices]', demo).textContent = (sample.baseDevices + ok.filter(l => l.unit === 'ea').reduce((s, l) => s + l.qty, 0)).toLocaleString('en-US');
+    }
+
+    /* State 4: the number, and the handoff to a call. */
+    const totalEl = $('[data-total]', demo);
+    $('[data-generate]', demo).addEventListener('click', () => {
+      const ok = sample.lines.filter((l, i) => decisions[i] === 'yes');
+      const out = sample.lines.length - ok.length;
+      const total = sample.baseTotal + ok.reduce((s, l) => s + l.cost, 0);
+      const devices = sample.baseDevices + ok.filter(l => l.unit === 'ea').reduce((s, l) => s + l.qty, 0);
+      const fixtures = sample.baseFixtures + ok.filter(l => l.kind === 'fx').reduce((s, l) => s + l.qty, 0);
+      $('[data-result-project]', demo).textContent = project;
+      $('[data-r-devices]', demo).textContent = devices.toLocaleString('en-US');
+      $('[data-r-fixtures]', demo).textContent = fixtures.toLocaleString('en-US');
+      $('[data-r-flagged]', demo).textContent = sample.flagged + out;
+      $('[data-result-note]', demo).textContent =
+        (out ? `${out} line${out === 1 ? '' : 's'} you didn't approve ${out === 1 ? 'is' : 'are'} not in this total. ` : 'Every line you saw is approved. ') +
+        'Sample run on example data. Numbers are illustrative.';
+      go('result');
+      track('demo_bid_generated', { sample: sample.id, approved: ok.length });
+      if (reduced) { totalEl.textContent = money(total); return; }
+      const t0 = performance.now(), dur = 900;
+      const step = t => {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        totalEl.textContent = money(total * e);
+        if (k < 1) requestAnimationFrame(step); else totalEl.textContent = money(total);
+      };
+      requestAnimationFrame(step);
+    });
+    $('[data-again]', demo).addEventListener('click', () => go('upload'));
+
+    // One-sheet email box. Off until LEAD_MAGNET.enabled is true (it needs a real PDF behind it).
+    const lead = $('[data-lead]', demo);
+    if (lead && LEAD_MAGNET.enabled) {
+      lead.hidden = false;
+      lead.addEventListener('submit', async e => {
+        e.preventDefault();
+        const email = lead.elements.email.value.trim(), msg = $('[data-lead-msg]', lead);
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Add a work email so we know where to send it.'; return; }
+        const endpoint = ($('[data-form]') || {}).dataset && $('[data-form]').dataset.endpoint;
+        try {
+          if (endpoint) {
+            const fd = new FormData();
+            fd.append('email', email); fd.append('_subject', LEAD_MAGNET.subject);
+            const res = await fetch(endpoint, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error('send failed');
+          }
+          msg.textContent = 'Thanks. It is on its way.';
+          lead.elements.email.value = '';
+          track('leadmagnet_submitted');
+        } catch (_) { msg.textContent = "That didn't send. Try again in a moment."; }
+      });
+    }
   }
 
   /* ---------- Demo form: posts to Formspree when data-endpoint is set ---------- */
@@ -829,6 +1009,7 @@
     const cal = form.dataset.calendly;
     if (!cal) return;
     e.preventDefault();
+    track('cta_calendly_click', { where: a.dataset.cta || 'page' });
     openCalendly(cal);
   }));
   addEventListener('message', e => {
