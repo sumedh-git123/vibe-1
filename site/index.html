@@ -43,6 +43,7 @@
       <span class="wm" aria-hidden="true">B<span class="wm-i">&#305;<svg class="wm-burst"><use href="#i-burst"/></svg></span>dMate</span>
     </a>
     <nav class="nav-links" aria-label="Main">
+      <a href="#roi">What you're losing</a>
       <a href="#how">How it works</a>
       <a href="#try">Try it</a>
       <a href="#features">What you get</a>
@@ -107,31 +108,47 @@
               <p>Pricey seats and yearly contracts for tools only one person in the office knows how to use.</p>
             </article>
           </div>
+        </div>
+      </section>
 
-          <div class="bidday" data-bidday data-reveal>
-            <div class="bd-head">
-              <div>
-                <p class="bd-kicker">Try it · bid day, two ways</p>
-                <p class="bd-job">Example job: <strong>$1.2M electrical bid</strong> at a 6% margin, <strong>$72,000</strong> of profit on paper.</p>
-              </div>
-              <div class="bd-switch" role="group" aria-label="How the takeoff was done">
-                <button type="button" data-mode="hand" aria-pressed="true">Counted by hand</button>
-                <button type="button" data-mode="bm" aria-pressed="false">With BidMate</button>
-                <span class="bd-thumb" aria-hidden="true"></span>
+      <!-- ROI CALCULATOR -->
+      <section class="section roi" id="roi" data-node>
+        <div class="wrap">
+          <p class="eyebrow" data-reveal>What you're losing</p>
+          <h2 class="display" data-reveal="mask">Every set you don't bid<br>is a job you can't win.</h2>
+          <p class="lede" data-reveal>Four rough numbers. Nothing sensitive. See what the sets you can't get to are worth.</p>
+
+          <div class="roi-card" data-roi data-reveal>
+            <div class="roi-inputs" data-roi-fields></div>
+
+            <div class="roi-out">
+              <p class="roi-label" id="roi-label">Revenue you're leaving on the table each year</p>
+              <p class="roi-hero" data-roi-hero aria-labelledby="roi-label" aria-live="polite">$0</p>
+              <ul class="roi-lines" aria-live="polite">
+                <li data-roi-jobs></li>
+                <li data-roi-profit></li>
+                <li data-roi-hours></li>
+              </ul>
+
+              <button class="roi-why-btn" type="button" data-roi-why aria-expanded="false" aria-controls="roi-why-panel">Why am I losing this much?</button>
+              <div class="roi-why" data-roi-panel id="roi-why-panel" inert aria-hidden="true">
+                <div class="roi-why-inner">
+                  <div class="roi-why-text" data-roi-why-text></div>
+                  <p class="roi-why-links">
+                    <!-- FOUNDER: swap this for your own blog post when you have one. -->
+                    <a data-roi-article href="https://www.simprogroup.com/blog/ai-for-electrical-estimating" target="_blank" rel="noopener">More on the real cost of bids you can't get to &rarr;</a>
+                  </p>
+                  <a class="btn" href="#demo" data-cta="roi">See it on your own drawings &rarr;</a>
+                </div>
               </div>
             </div>
-            <div class="bd-body">
-              <ul class="bd-items" data-bd-items aria-live="polite"></ul>
-              <div class="bd-meter">
-                <p class="bd-label">Profit left on this job</p>
-                <p class="bd-profit" data-bd-profit>$72,000</p>
-                <div class="bd-bar" aria-hidden="true"><span class="bd-fill" data-bd-fill></span></div>
-                <p class="bd-note" data-bd-note></p>
-                <button type="button" class="btn bd-all" data-bd-all hidden>Approve all</button>
-              </div>
-            </div>
-            <p class="bd-foot">Example numbers for illustration. Items and costs are typical of a mid-size commercial job.</p>
           </div>
+
+          <p class="roi-fine" data-reveal>Rough math on your inputs and typical margins. Not a quote. The demo uses your real drawings. Nothing you enter here leaves your browser.</p>
+          <details class="roi-assume" data-reveal>
+            <summary>See the assumptions</summary>
+            <ul data-roi-assumptions></ul>
+          </details>
         </div>
       </section>
 
@@ -169,48 +186,84 @@
         </div>
       </section>
 
-      <!-- INTERACTIVE REVIEW -->
+      <!-- INTERACTIVE DEMO: a simplified, scripted copy of the real platform. Nothing is uploaded; every run shows the same sample. -->
       <section class="section try" id="try" data-node>
         <div class="wrap">
-          <p class="eyebrow" data-reveal>Try the review</p>
-          <h2 class="display" data-reveal="mask">Approve a few lines. Watch the total.</h2>
-          <p class="lede" data-reveal>A small sample takeoff. Select a line to see where it came from on the sheet.</p>
+          <p class="eyebrow" data-reveal>Try it</p>
+          <h2 class="display" data-reveal="mask">See how BidMate<br>builds the takeoff.</h2>
+          <p class="lede" data-reveal>A simplified copy of the real tool. Use our sample project or name your own. It all happens in your browser.</p>
 
-          <div class="bench" data-bench data-reveal>
-            <div class="bench-bar">
-              <span class="bench-sheet" data-sheet-label>Sample set · First floor electrical</span>
-              <div class="layers" role="group" aria-label="Layers shown on the drawing">
-                <span class="layers-label">Show</span>
-                <label class="toggle"><input type="checkbox" data-layer="ready" checked><span><svg><use href="#i-ready"/></svg>Ready</span></label>
-                <label class="toggle"><input type="checkbox" data-layer="missing" checked><span><svg><use href="#i-missing"/></svg>Missing</span></label>
-                <label class="toggle"><input type="checkbox" data-layer="approved" checked><span><svg><use href="#i-approved"/></svg>Approved</span></label>
+          <div class="demo" data-demo data-reveal>
+
+            <!-- Entry -->
+            <div class="demo-state" data-state="entry">
+              <div class="demo-up">
+                <div>
+                  <h3 class="demo-h" tabindex="-1">Try the sample project</h3>
+                  <p class="demo-or">Pick one to open it.</p>
+                  <div class="demo-samples" data-samples></div>
+                </div>
+                <div>
+                  <h3 class="demo-h demo-h-sub">Or upload your plan set</h3>
+                  <label class="demo-drop" data-drop>
+                    <input type="file" data-file accept=".pdf,.dwg,.png,.jpg,.jpeg,.tif,.tiff">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m0 0-4 4m4-4 4 4M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span class="demo-drop-main">Drag a file here, or choose one</span>
+                    <span class="demo-drop-sub" data-file-name>PDF, DWG or images</span>
+                  </label>
+                  <label class="demo-field">
+                    <span>Project name</span>
+                    <input type="text" data-demo-name maxlength="60" placeholder="e.g. Elm Street tenant fit-out" autocomplete="off">
+                  </label>
+                  <button class="btn" type="button" data-run-file disabled>Run it</button>
+                  <p class="demo-note">Your file stays in your browser for this demo. The full run happens live with your estimator on the call.</p>
+                </div>
               </div>
             </div>
 
-            <div class="bench-body">
-              <div class="sheet" aria-hidden="true">
-                <svg class="sheet-svg" data-sheet viewBox="0 0 600 400"></svg>
-                <p class="sheet-note" data-layer-note>Hidden from the drawing. Still in the count.</p>
-              </div>
-
-              <div class="lines">
-                <ul class="line-list" data-lines aria-label="Takeoff lines"></ul>
-                <div class="warning" data-warning hidden aria-live="polite"></div>
-              </div>
+            <!-- Reading the documents (the black box) -->
+            <div class="demo-state" data-state="process" hidden>
+              <h3 class="demo-h" tabindex="-1">Reading the documents</h3>
+              <div class="demo-bar" aria-hidden="true"><span data-bar></span></div>
+              <ul class="demo-status" data-status aria-live="polite"></ul>
+              <button class="mini quiet" type="button" data-skip>Skip</button>
             </div>
 
-            <div class="bench-foot">
-              <div class="tally">
-                <p class="tally-label">Approved lines</p>
-                <p class="tally-num"><span data-count-approved>1</span><span class="of"> of <span data-count-total>6</span></span></p>
-              </div>
-              <div class="tally">
-                <p class="tally-label">Approved devices</p>
-                <p class="tally-num" data-count-devices>9</p>
-              </div>
-              <div class="finish">
-                <p class="finish-state" data-finish-state></p>
-                <button class="btn" type="button" data-finish disabled>Finish takeoff</button>
+            <!-- The app: Project plan, Blueprint takeoff, Takeoff spreadsheet, Estimate summary -->
+            <div class="app" data-state="app" hidden>
+              <aside class="app-side" aria-label="Project">
+                <div class="app-brand"><svg class="app-burst" aria-hidden="true"><use href="#i-burst"/></svg><div><strong>BidMate</strong><span data-firm></span></div></div>
+                <div class="app-proj">
+                  <h3 data-proj-name></h3>
+                  <p data-proj-client></p>
+                  <p class="app-meta"><span class="due" data-proj-due></span><span data-proj-sheets></span></p>
+                  <div class="app-prog"><div class="app-prog-bar" aria-hidden="true"><span data-prog-bar></span></div><p data-prog-text></p></div>
+                </div>
+                <nav class="app-nav" aria-label="Project sections" data-nav></nav>
+              </aside>
+
+              <div class="app-main">
+                <div class="app-top">
+                  <button type="button" class="app-back" data-act="back">&larr; Projects</button>
+                  <span class="app-title" data-top-title></span>
+                  <span class="pill s-ready" data-top-chip>Ready to review</span>
+                  <span class="app-saved">Saved just now</span>
+                  <span class="app-top-r">
+                    <button type="button" class="tool" data-act="undo" data-undo aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+                    <button type="button" class="tool" data-act="redo" data-redo aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+                    <button type="button" class="tool" data-act="help" aria-label="Help" title="Help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg></button>
+                    <button type="button" class="btn btn-small" data-act="finish" data-finish hidden>Finish review</button>
+                    <button type="button" class="tool chat-btn" data-act="chat" data-chat-btn aria-expanded="false" aria-label="Ask about this project" title="Ask about this project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></button>
+                  </span>
+                </div>
+                <p class="app-hint" data-hint hidden>Select a symbol on the drawing. J steps to the next item and K to the previous one. Accept or Reject decides it.</p>
+                <div class="app-views">
+                  <div class="app-view" data-pane="plan" hidden></div>
+                  <div class="app-view" data-pane="blueprint" hidden></div>
+                  <div class="app-view" data-pane="sheet" hidden></div>
+                  <div class="app-view" data-pane="estimate" hidden></div>
+                </div>
+                <aside class="chat" data-chat role="dialog" aria-labelledby="chat-title" hidden></aside>
               </div>
             </div>
           </div>
