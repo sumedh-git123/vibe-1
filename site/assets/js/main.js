@@ -23,18 +23,19 @@
   // The one-sheet email box under the demo result. Off until a real PDF exists, so nobody signs up for something that isn't there.
   const LEAD_MAGNET = { enabled: false, subject: 'One-sheet request' };
 
-  // Demo: a simplified, canned copy of the real BidMate platform. Everything below is hard-coded and identical on
-  // every run. Nothing is uploaded and nothing is read. Edit the sample project here, in one place.
-  // FOUNDER: swap the drawn sheet for a real sample sheet image (an <image> in the viewer svg) and set item pts to match.
+  // Demo: a simplified, canned copy of the real BidMate platform. Everything below is INVENTED sample content.
+  // It must never contain a real customer's project name, client, sheet set, specs or numbers. Edit the sample here, in one place.
+  // FOUNDER: swap the drawn sheet for a real sample sheet image (an <image> in the viewer svg) and set item pts to match,
+  // but only an image and data you own or have permission to show publicly.
   // LIVE HOOK: when BidMate has an API, replace DEMO.items, DEMO.plan and DEMO.estimate with the result of a real run.
   const DEMO = {
     firm: 'Sample Electric Co.',
     laborRate: 62,        // $ per labor hour, used for the direct cost card
     markup: 1.28,         // overhead and profit applied to approved direct cost in the sample bid
-    projects: [           // three sample projects; they share the same sample sheet and items
-      { id: 'kittles', name: 'Kittles Saxony', client: 'Huston Electric', due: 'Due in 30 days', sheets: 11, baseBid: 241300, sub: 'Office and retail. 11 sheets.' },
-      { id: 'riverside', name: 'Riverside Distribution Center', client: 'Dalton Builders', due: 'Due in 12 days', sheets: 8, baseBid: 186900, sub: 'Warehouse lighting and power. 8 sheets.' },
-      { id: 'suite300', name: 'Suite 300 Tenant Fit-Out', client: 'Marlow Properties', due: 'Due in 21 days', sheets: 9, baseBid: 127400, sub: 'Tenant fit-out. 9 sheets.' }
+    projects: [           // three invented sample projects; they share the same sample sheet and items
+      { id: 'cedar', name: 'Cedar Ridge Medical Office', client: 'Example Builders', due: 'Due in 21 days', sheets: 9, baseBid: 218400, sub: 'Medical office. 9 sheets.' },
+      { id: 'harbor', name: 'Harbor Point Warehouse', client: 'Sample Construction Co.', due: 'Due in 12 days', sheets: 7, baseBid: 164700, sub: 'Warehouse lighting and power. 7 sheets.' },
+      { id: 'larkspur', name: 'Larkspur Retail Fit-Out', client: 'Demo Contracting', due: 'Due in 30 days', sheets: 8, baseBid: 132900, sub: 'Retail fit-out. 8 sheets.' }
     ],
     nav: [   // the real tool's sections; the ones the demo does not build are shown greyed out
       { label: 'Overview', off: true },
@@ -47,53 +48,54 @@
       intro: 'What the documents say this bid is. Confirm each line, correct it, or dismiss it; the takeoff reads what you leave standing.',
       groups: [
         { title: 'Scope stated in the documents', rows: [
-          { id: 'p1', code: 'Scope', title: 'Lighting, power and data for the first floor', src: 'Bid Instructions.pdf', quote: 'Base bid includes all electrical work shown on sheets E-000 through EP102.', amount: 0 },
+          { id: 'p1', code: 'Scope', title: 'Lighting, power and data for levels 1 and 2', src: 'Bid Instructions.pdf', quote: 'The base bid includes all electrical work shown on the E-series drawings.', amount: 0 },
           { id: 'p2', code: 'Scope', title: 'Alternate 1: exterior site lighting', src: 'Bid Instructions.pdf', quote: 'Alternate 1 is priced separately and is not part of the base bid.', amount: 0 }
         ] },
         { title: 'Specification sections', rows: [
-          { id: 'p3', code: '26 05 01', title: 'GENERAL PROVISIONS', src: 'Specifications.pdf', quote: 'Furnish and install all labor, material and equipment required for a complete electrical system.', amount: 0 },
-          { id: 'p4', code: '26 05 19', title: 'LOW-VOLTAGE ELECTRICAL POWER CONDUCTORS AND CABLES', src: 'Specifications.pdf', quote: 'Conductors are copper, 600 volt, THHN/THWN-2 unless noted.', amount: 0 },
-          { id: 'p5', code: '26 51 00', title: 'INTERIOR LIGHTING', src: 'Specifications.pdf', quote: 'Provide luminaires as scheduled on the drawings, complete with lamps and drivers.', amount: 38400 },
-          { id: 'p6', code: '27 10 00', title: 'STRUCTURED CABLING', src: 'Specifications.pdf', quote: 'Provide data outlets and horizontal cabling to the telecom room.', amount: 21900 }
+          { id: 'p3', code: '26 27 26', title: 'WIRING DEVICES', src: 'Specifications.pdf', quote: 'Provide receptacles and switches as shown on the drawings, with matching cover plates.', amount: 0 },
+          { id: 'p4', code: '26 24 16', title: 'PANELBOARDS', src: 'Specifications.pdf', quote: 'Panelboards are as scheduled on the panel schedule sheet.', amount: 0 },
+          { id: 'p5', code: '26 51 00', title: 'INTERIOR LIGHTING', src: 'Specifications.pdf', quote: 'Provide luminaires as scheduled, complete with lamps and drivers.', amount: 36200 },
+          { id: 'p6', code: '26 09 23', title: 'LIGHTING CONTROL DEVICES', src: 'Specifications.pdf', quote: 'Provide occupancy sensors where shown on the lighting plans.', amount: 18700 }
         ] }
       ],
       choices: ['Included in this price', 'Excluded', 'By others']
     },
-    sheets: [   // only EP101 is live in the demo; the rest are shown so it reads as a full tool
-      { code: 'E-000', title: 'Electrical symbols and abbreviations', badges: ['Legend'], tags: ['electrical'] },
-      { code: 'ES100', title: 'Electrical site plan', badges: ['Reviewed'], tags: ['electrical', 'reviewed'] },
-      { code: 'EL101', title: 'First floor lighting plan', badges: ['7 warnings', 'Reviewed'], tags: ['electrical', 'attention', 'reviewed'] },
-      { code: 'EL201', title: 'Electrical lighting elevations', badges: ['1 warning', 'Reviewed'], tags: ['electrical', 'attention', 'reviewed'] },
-      { code: 'EP101', title: 'First floor power plan', live: true, tags: ['electrical'] },
-      { code: 'EP102', title: 'Roof power plan', tags: ['electrical'] }
+    sheets: [   // only E-201 is live in the demo; the rest are shown so it reads as a full tool
+      { code: 'E-001', title: 'Symbols and abbreviations', badges: ['Legend'], tags: ['electrical'] },
+      { code: 'E-101', title: 'Lighting plan, level 1', badges: ['Reviewed'], tags: ['electrical', 'reviewed'] },
+      { code: 'E-102', title: 'Lighting plan, level 2', badges: ['2 warnings', 'Reviewed'], tags: ['electrical', 'attention', 'reviewed'] },
+      { code: 'E-201', title: 'Power plan, level 1', live: true, tags: ['electrical'] },
+      { code: 'E-202', title: 'Power plan, level 2', tags: ['electrical'] },
+      { code: 'E-301', title: 'Panel schedules', tags: ['electrical'] }
     ],
     // The items on the live sheet. status: ready | approved | attention | missing. base is where Undo returns to.
+    // kind picks the symbol: square, tri, circle-x, circle-text (draws item.tag), run (a traced path).
     items: [
-      { id: 'sw', name: 'Single-pole switch', qty: 6, unit: 'ea', cls: 'Power', sheet: 'EP101', status: 'ready', base: 'ready', material: 300, hours: 4, kind: 'circle-s',
-        evidence: 'Counted from the drawing at 6 locations, EP101',
-        note: 'Matches the legend symbol for a single-pole switch. Counted at every place it appears.',
+      { id: 'sw', name: 'Duplex receptacle, 20A', qty: 18, unit: 'ea', cls: 'Power', sheet: 'E-201', status: 'ready', base: 'ready', material: 190, hours: 5, kind: 'circle-text', tag: 'R',
+        evidence: 'Counted from the drawing at 18 locations, E-201',
+        note: 'Matches the legend symbol for a duplex receptacle. Counted at every place it appears.',
         pts: [[72, 110], [72, 300], [308, 110], [308, 300], [548, 110], [548, 300]] },
-      { id: 'jb', name: 'Junction box', qty: 12, unit: 'ea', cls: 'Power', sheet: 'EP101', status: 'ready', base: 'ready', material: 208, hours: 6, kind: 'square',
-        evidence: 'Counted from the drawing at 12 locations, EP101',
-        note: 'Matches the legend symbol for a junction box. Counted at every place it appears.',
+      { id: 'jb', name: 'Exit sign, edge-lit', qty: 6, unit: 'ea', cls: 'Lighting', sheet: 'E-201', status: 'ready', base: 'ready', material: 420, hours: 3, kind: 'tri',
+        evidence: 'Counted from the drawing at 6 locations, E-201',
+        note: 'Matches the legend symbol for an exit sign. Counted at every place it appears.',
         pts: [[150, 40], [250, 40], [420, 40], [150, 360], [250, 360], [420, 360]] },
-      { id: 'lf', name: 'Luminaire type F', qty: 30, unit: 'ea', cls: 'Lighting', sheet: 'EP101', status: 'approved', base: 'ready', material: 4316, hours: 30, kind: 'circle-x',
-        evidence: 'Counted from the drawing at 30 locations, EP101',
-        note: 'Matches the luminaire schedule on the drawing. Counted at every place the type tag appears.',
+      { id: 'lf', name: 'LED troffer, 2x4, Type A', qty: 24, unit: 'ea', cls: 'Lighting', sheet: 'E-201', status: 'approved', base: 'ready', material: 2640, hours: 18, kind: 'circle-x',
+        evidence: 'Counted from the drawing at 24 locations, E-201',
+        note: 'Matches the luminaire schedule. Counted at every place the type tag appears.',
         pts: [[140, 110], [220, 110], [140, 190], [220, 190], [380, 110], [460, 110]] },
-      { id: 'do', name: 'Data outlet', qty: 22, unit: 'ea', cls: 'Data', sheet: 'EP101', status: 'approved', base: 'ready', material: 873, hours: 16, kind: 'tri',
-        evidence: 'Counted from the drawing at 22 locations, EP101',
-        note: 'Matches the legend symbol for a data outlet. Counted at every place it appears.',
+      { id: 'do', name: 'Occupancy sensor, ceiling', qty: 9, unit: 'ea', cls: 'Lighting', sheet: 'E-201', status: 'approved', base: 'ready', material: 612, hours: 5, kind: 'square',
+        evidence: 'Counted from the drawing at 9 locations, E-201',
+        note: 'Matches the legend symbol for a ceiling occupancy sensor. Counted at every place it appears.',
         pts: [[100, 250], [180, 300], [260, 250], [360, 300], [440, 250], [520, 300]] },
-      { id: 'px', name: 'Unclassified symbol (P)', qty: 4, unit: 'ea', cls: 'Unknown', sheet: 'EP101', status: 'attention', base: 'attention', material: 0, hours: 0, kind: 'circle-p', warn: true,
-        evidence: 'Counted from the drawing at 4 locations, EP101',
-        note: "Tag P appears 4 times on EP101 and is also defined in the legend's abbreviations block, so it likely labels another device rather than being one itself.",
+      { id: 'px', name: 'Unclassified symbol (Q)', qty: 5, unit: 'ea', cls: 'Unknown', sheet: 'E-201', status: 'attention', base: 'attention', material: 0, hours: 0, kind: 'circle-text', tag: 'Q', warn: true,
+        evidence: 'Counted from the drawing at 5 locations, E-201',
+        note: 'Tag Q shows up 5 times on this sheet and is not a device in the legend, so it may be a label for something else.',
         flag: 'Not in the legend as a device, so it is held for your decision. It carries no price until it is classified.',
         pts: [[330, 200], [420, 200], [300, 260], [480, 260]] },
-      { id: 'cd', name: 'Branch conduit, 3/4" EMT', qty: null, fixQty: 1240, unit: 'ft', cls: 'Power', sheet: 'EP101', status: 'missing', base: 'missing', material: 2980, hours: 28, kind: 'run', warn: true,
-        evidence: 'Run traced on the drawing, EP101',
-        note: "The scale is missing on this sheet, so the footage can't be measured. Add it from the title block to bring it into the count.",
-        flag: 'Scale missing on EP101. This footage stays out of the total until you add it.',
+      { id: 'cd', name: 'Feeder conduit, 1" EMT', qty: null, fixQty: 860, unit: 'ft', cls: 'Power', sheet: 'E-201', status: 'missing', base: 'missing', material: 2150, hours: 22, kind: 'run', warn: true,
+        evidence: 'Run traced on the drawing, E-201',
+        note: "This sheet has no drawing scale, so the footage can't be measured. Add it from the title block to bring it into the count.",
+        flag: 'Scale missing on E-201. This footage stays out of the total until you add it.',
         run: 'M60 215H300V335H540', pts: [] }
     ],
     rejectReasons: ['Existing to remain', 'Not a device', 'Duplicate count'],
@@ -961,7 +963,7 @@
               </div>
               <div class="bp-canvas">
                 <!-- FOUNDER: put a real sample sheet image behind the markers here (an <image> as the first child of this svg), and move each item's pts in DEMO.items to match. -->
-                <svg class="bp-svg" data-bp-svg viewBox="0 0 600 400" role="group" aria-label="Sample sheet EP101, first floor power plan. Simplified for this demo."></svg>
+                <svg class="bp-svg" data-bp-svg viewBox="0 0 600 400" role="group" aria-label="Sample sheet E-201, power plan, level 1. Simplified for this demo."></svg>
                 <div class="bp-legend" aria-label="Legend">
                   <p>Review status</p>
                   <ul><li><i style="background:#D4462F"></i>Missing information</li><li><i style="background:#C98A12"></i>Needs attention</li><li><i style="background:#2A6FDB"></i>Ready to review</li><li><i style="background:#1E9A68"></i>Estimator approved</li></ul>
@@ -988,8 +990,7 @@
       if (it.kind === 'square') s += `<rect x="${x - 8}" y="${y - 8}" width="16" height="16" rx="2" fill="#fff" stroke="${c}" stroke-width="2"/>`;
       else if (it.kind === 'tri') s += `<path d="M${x} ${y - 9}L${x + 9} ${y + 7}H${x - 9}Z" fill="#fff" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
       else if (it.kind === 'circle-x') s += ring + `<path d="M${x - 5.5} ${y - 5.5}l11 11m0-11-11 11" stroke="${c}" stroke-width="1.4"/>`;
-      else if (it.kind === 'circle-s') s += ring + txt('S');
-      else if (it.kind === 'circle-p') s += ring + txt('P');
+      else if (it.kind === 'circle-text') s += ring + txt(esc(it.tag || ''));
       else s += ring;
       if (it.warn && (st === 'attention' || st === 'missing')) s += `<circle cx="${x + 9}" cy="${y - 9}" r="4.5" fill="#C98A12" stroke="#fff" stroke-width="1.2"/>`;
       return s;
