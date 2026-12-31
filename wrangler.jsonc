@@ -1,0 +1,7 @@
+{
+  // Cloudflare publishes getbidmate.com from main with these settings. "previews" lets each branch build its own preview.
+  "name": "vibe-1",
+  "compatibility_date": "2026-11-29",
+  "assets": { "directory": "./site" },
+  "previews": {}
+}
