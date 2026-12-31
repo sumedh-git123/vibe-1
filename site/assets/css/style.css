@@ -81,6 +81,7 @@ p { margin: 0 0 14px; }
 strong { font-weight: 650; color: var(--paper); }
 strong.bad, .hl-bad { color: var(--bad); }
 strong.good, .hl-good { color: var(--good); }
+.hl-blue { color: var(--copper); }
 .wrap { width: min(var(--maxw), 100% - 2 * var(--gutter)); margin-inline: auto; }
 .wrap.narrow { max-width: 760px; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); align-items: start; }
